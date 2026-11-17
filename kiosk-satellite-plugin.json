@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 1,
+  "id": "lcars-voice-skin",
+  "name": "LCARS",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.10.45",
+  "entryClass": "kiosk.lcars.LcarsPlugin",
+  "description": "A voice skin and screensaver that turns your kiosk into an LCARS console from Star Trek. Customize the animations, and choose colors from several Star Trek eras or pick your own. The screensaver can show the weather and forecast from Home Assistant, and yellow, red and blue alerts can be triggered by Home Assistant automations.",
+  "author": "MessyBob",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "overlay",
+    "host.read",
+    "voice.skin",
+    "voice.text",
+    "ha",
+    "entities",
+    "screensaver"
+  ],
+  "icon": "icon.png",
+  "voiceSkinThumbnail": "voice-skin.webp",
+  "settings": [
+    {
+      "key": "alert",
+      "type": "select",
+      "title": "Alert",
+      "options": [
+        "Off",
+        "Yellow alert",
+        "Red alert",
+        "Blue alert"
+      ],
+      "default": "Off",
+      "group": "Alert",
+      "description": "Puts the console on alert: the frame pulses, the readout flickers and the banner names the alert. Also a select in Home Assistant (LCARS Alert), so automations can raise and stand down alerts."
+    },
+    {
+      "key": "era",
+      "type": "select",
+      "title": "Color era",
+      "options": [
+        "Classic",
+        "Nemesis Blue",
+        "Lower Decks",
+        "Lower Decks PADD",
+        "Picard",
+        "Voyager",
+        "Custom",
+        "Follow Home Assistant"
+      ],
+      "default": "Classic",
+      "group": "Colors",
+      "description": "Palettes from thelcars.com. Custom lets you pick each color; Follow Home Assistant takes the era from an entity."
+    },
+    {
+      "key": "eraEntity",
+      "type": "entity",
+      "title": "Era entity",
+      "default": "",
+      "group": "Colors",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Follow Home Assistant"
+      },
+      "description": "An entity whose state is an era's name, such as an input_select with the same options. Case and spacing don't matter; anything else shows Classic."
+    },
+    {
+      "key": "colorPrimary",
+      "type": "color",
+      "title": "Frame",
+      "default": "#8899FF",
+      "group": "Colors",
+      "description": "The top elbow, most bars, the Listening button and the Computer tag.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorSecondary",
+      "type": "color",
+      "title": "Second frame",
+      "default": "#D29B7F",
+      "group": "Colors",
+      "description": "The lower elbow, sidebar blocks and the Processing button.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorAccent",
+      "type": "color",
+      "title": "Accent",
+      "default": "#EB943A",
+      "group": "Colors",
+      "description": "The banner, status word, readout digits, Input tag and Responding button.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorHighlight",
+      "type": "color",
+      "title": "Highlight",
+      "default": "#BAA4E5",
+      "group": "Colors",
+      "description": "What you said, the top sidebar block, captions and the Standing by button.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorAlert",
+      "type": "color",
+      "title": "Alert",
+      "default": "#CF4F4F",
+      "group": "Colors",
+      "description": "The small red bars, a sidebar block and the top of the meters.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorText",
+      "type": "color",
+      "title": "Answer text",
+      "default": "#FCC19F",
+      "group": "Colors",
+      "description": "The answer.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorAux",
+      "type": "color",
+      "title": "Brackets",
+      "default": "#EA9C72",
+      "group": "Colors",
+      "description": "The meter brackets and the meters' middle range.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorReadout",
+      "type": "color",
+      "title": "Scale numbers",
+      "default": "#8899FF",
+      "group": "Colors",
+      "description": "The 000 to 070 numbers beside the meters.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "colorBright",
+      "type": "color",
+      "title": "Bright",
+      "default": "#FCC19F",
+      "group": "Colors",
+      "description": "The meter markers and the readout's white flash.",
+      "visibleWhen": {
+        "key": "era",
+        "equals": "Custom"
+      }
+    },
+    {
+      "key": "answerFont",
+      "type": "select",
+      "title": "Answer font",
+      "options": [
+        "LCARS",
+        "Antonio",
+        "Atkinson Hyperlegible"
+      ],
+      "default": "LCARS",
+      "group": "Text",
+      "description": "The answer's font. LCARS matches the console, Antonio is a little wider, and Atkinson Hyperlegible is the easiest to read across a room."
+    },
+    {
+      "key": "textAnswer",
+      "type": "number",
+      "title": "Answer",
+      "default": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The answer, on top of Kiosk Satellite's Text size."
+    },
+    {
+      "key": "textCommand",
+      "type": "number",
+      "title": "What you said",
+      "default": 100,
+      "min": 50,
+      "max": 125,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "Your words, on one line up top (cut short with … when long), and the prompt before you speak, on top of Kiosk Satellite's Text size."
+    },
+    {
+      "key": "textTags",
+      "type": "number",
+      "title": "Tags and actions",
+      "default": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The Computer tag and the actions list, on top of Kiosk Satellite's Text size. The Input tag up top stays at most its usual size."
+    },
+    {
+      "key": "textBanner",
+      "type": "number",
+      "title": "Banner",
+      "default": 100,
+      "min": 50,
+      "max": 120,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The large title at the top right. A long title shrinks to fit."
+    },
+    {
+      "key": "textStatus",
+      "type": "number",
+      "title": "Status word",
+      "default": 100,
+      "min": 50,
+      "max": 150,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "Listening, Processing and the rest, at the bottom right."
+    },
+    {
+      "key": "textLabels",
+      "type": "number",
+      "title": "Sidebar and buttons",
+      "default": 100,
+      "min": 50,
+      "max": 150,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The sidebar labels and the four status buttons."
+    },
+    {
+      "key": "textData",
+      "type": "number",
+      "title": "Readout digits",
+      "default": 100,
+      "min": 50,
+      "max": 120,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The block of flickering numbers."
+    },
+    {
+      "key": "textMeter",
+      "type": "number",
+      "title": "Meter numbers",
+      "default": 100,
+      "min": 50,
+      "max": 125,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The 000 to 070 scales and the monitor's caption."
+    },
+    {
+      "key": "textDocked",
+      "type": "number",
+      "title": "Docked bar",
+      "default": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "Everything on the docked bar, on top of Kiosk Satellite's Text size. The bar grows to fit."
+    },
+    {
+      "key": "textClock",
+      "type": "number",
+      "title": "Screensaver clock",
+      "default": 100,
+      "min": 50,
+      "max": 150,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The screensaver's time."
+    },
+    {
+      "key": "textClockInfo",
+      "type": "number",
+      "title": "Screensaver date",
+      "default": 100,
+      "min": 50,
+      "max": 125,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The date, stardate and room under the screensaver's time. A long line shrinks to fit."
+    },
+    {
+      "key": "textWeather",
+      "type": "number",
+      "title": "Screensaver weather",
+      "default": 100,
+      "min": 50,
+      "max": 120,
+      "step": 5,
+      "unit": "%",
+      "group": "Text",
+      "description": "The screensaver's weather panel. Past 100%, the readings and forecast give up room so the temperature can grow."
+    },
+    {
+      "key": "bannerSource",
+      "type": "select",
+      "title": "Banner shows",
+      "options": [
+        "Custom text",
+        "Room",
+        "Device name"
+      ],
+      "default": "Custom text",
+      "group": "Display",
+      "description": "What the large title at the top right says. Room is the kiosk's area in Home Assistant; Device name is its name in Kiosk Satellite."
+    },
+    {
+      "key": "banner",
+      "type": "string",
+      "title": "Banner text",
+      "default": "LCARS ACCESS 47",
+      "group": "Display",
+      "visibleWhen": {
+        "key": "bannerSource",
+        "equals": "Custom text"
+      },
+      "description": "{room}, {device}, {stardate} and {time} fill in by themselves, as in LCARS / {room} • {stardate}. Leave empty for no banner."
+    },
+    {
+      "key": "room",
+      "type": "string",
+      "title": "Room name",
+      "default": "",
+      "group": "Display",
+      "visibleWhen": {
+        "key": "bannerSource",
+        "notEquals": "Device name"
+      },
+      "description": "Leave empty to use the kiosk's area from Home Assistant, or type a name to use instead. Also shown under the screensaver's time."
+    },
+    {
+      "key": "roomEntity",
+      "type": "entity",
+      "title": "Kiosk entity",
+      "default": "",
+      "group": "Display",
+      "visibleWhen": {
+        "key": "bannerSource",
+        "notEquals": "Device name"
+      },
+      "description": "Optional. Any entity on this kiosk, to find its area when the device name doesn't, such as after renaming the device in Home Assistant."
+    },
+    {
+      "key": "name",
+      "type": "string",
+      "title": "Computer name",
+      "default": "Computer",
+      "group": "Display",
+      "description": "The tag over the answer, such as Computer or your ship's name."
+    },
+    {
+      "key": "stardateStyle",
+      "type": "select",
+      "title": "Stardate style",
+      "options": [
+        "TNG (21st century)",
+        "Continuous"
+      ],
+      "default": "TNG (21st century)",
+      "group": "Display",
+      "description": "TNG reads like 41986.0: the century (1 for the 21st, as 4 is the 24th), the year's last digit, then 1,000 units across the year, so 9 November 2026 is 16856.8. Continuous counts 1,000 a year from 1946 and never repeats."
+    },
+    {
+      "key": "clockFormat",
+      "type": "select",
+      "title": "Clock format",
+      "options": [
+        "24-hour",
+        "12-hour",
+        "12-hour, no AM/PM"
+      ],
+      "default": "24-hour",
+      "group": "Display",
+      "description": "For the sidebar clock, {time} in the banner and the screensaver."
+    },
+    {
+      "key": "sidebar",
+      "type": "list",
+      "title": "Sidebar readings",
+      "group": "Display",
+      "default": [],
+      "addTitle": "Change a sidebar block",
+      "maxItems": 7,
+      "row": {
+        "title": "block",
+        "subtitle": "label"
+      },
+      "description": "The seven sidebar blocks show LCARS codes, the time, the stardate, the status and the voice level. Add a row to show a Home Assistant reading or your own text in a block instead. The screensaver updates readings at most once a minute.",
+      "fields": [
+        {
+          "key": "block",
+          "type": "select",
+          "title": "Block",
+          "options": [
+            "1 Top",
+            "2 Clock",
+            "3 Stardate",
+            "4 Code",
+            "5 Status",
+            "6 Voice level",
+            "7 Bottom"
+          ]
+        },
+        {
+          "key": "entity",
+          "type": "entity",
+          "title": "Entity",
+          "description": "Optional. Leave empty to show the label alone."
+        },
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Label",
+          "description": "Shown before the value, such as WARP CORE."
+        }
+      ]
+    },
+    {
+      "key": "dimBelow",
+      "type": "number",
+      "title": "Dim below",
+      "default": 8,
+      "min": 0,
+      "max": 200,
+      "step": 1,
+      "unit": "lx",
+      "group": "Display",
+      "description": "Dims the skin and screensaver while the kiosk's light sensor reads below this, until the room is half as bright again. 0 turns dimming off. Room light, under Readings, shows what the sensor sees."
+    },
+    {
+      "key": "earlyFrames",
+      "type": "select",
+      "title": "Draw picture frames early",
+      "options": [
+        "Off",
+        "LLM Tool Call Helper",
+        "Conversation log"
+      ],
+      "default": "LLM Tool Call Helper",
+      "group": "Display",
+      "description": "Draws the frame for a picture or weather panel as soon as the tool returns, before the answer is done. LLM Tool Call Helper reads a small Home Assistant integration's entity. Conversation log needs nothing installed, but admin access and tens of KB a turn."
+    },
+    {
+      "key": "toolCallEntity",
+      "type": "string",
+      "title": "Tool call entity",
+      "default": "sensor.llm_tool_call",
+      "group": "Display",
+      "visibleWhen": {
+        "key": "earlyFrames",
+        "equals": "LLM Tool Call Helper"
+      },
+      "description": "LLM Tool Call Helper's entity in Home Assistant."
+    },
+    {
+      "key": "labels",
+      "type": "list",
+      "title": "Renamed labels",
+      "group": "Labels",
+      "default": [],
+      "addTitle": "Rename a label",
+      "maxItems": 14,
+      "row": {
+        "title": "text",
+        "subtitle": "which"
+      },
+      "description": "Add a row for each label to rename. The rest keep their defaults.",
+      "fields": [
+        {
+          "key": "which",
+          "type": "select",
+          "title": "Label",
+          "options": [
+            "Listening",
+            "Processing",
+            "Responding",
+            "Standing by",
+            "Awaiting prompt",
+            "Input tag",
+            "Yellow alert banner",
+            "Red alert banner",
+            "Blue alert banner",
+            "Monitor: listening",
+            "Monitor: processing",
+            "Monitor: responding",
+            "Monitor: standing by",
+            "Weather caption"
+          ]
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "title": "Text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "animationSpeed",
+      "type": "number",
+      "title": "Assistant animation speed",
+      "default": 100,
+      "min": 0,
+      "max": 300,
+      "step": 5,
+      "unit": "%",
+      "group": "Animation",
+      "description": "The skin's readout, top sidebar block and blinking button, timed as on thelcars.com at 100%. 0 turns them off; the meters and the Processing flashes still move."
+    },
+    {
+      "key": "screensaverAnimationSpeed",
+      "type": "number",
+      "title": "Screensaver animation speed",
+      "default": 100,
+      "min": 0,
+      "max": 300,
+      "step": 5,
+      "unit": "%",
+      "group": "Animation",
+      "description": "The screensaver's readout, top sidebar block and sensor sweep. 0 holds them still, which also saves power."
+    },
+    {
+      "key": "scrollSpeed",
+      "type": "number",
+      "title": "Answer scroll speed",
+      "default": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "group": "Animation",
+      "description": "How fast a long answer scrolls as it's spoken. 100% suits a voice of about 170 words a minute; raise it if the voice gets ahead of the words, lower it if the words get ahead."
+    },
+    {
+      "key": "entrance",
+      "type": "select",
+      "title": "Entrance",
+      "options": [
+        "Slide up",
+        "Fade"
+      ],
+      "default": "Slide up",
+      "group": "Animation",
+      "description": "How the full screen skin comes and goes. The docked bar always slides."
+    },
+    {
+      "key": "frameRate",
+      "type": "select",
+      "title": "Frame rate",
+      "options": [
+        "Auto",
+        "Full",
+        "30 fps",
+        "20 fps"
+      ],
+      "default": "Auto",
+      "group": "Animation",
+      "description": "Auto starts at full speed and steps down to 30, then 20 fps on a device that can't keep up. Lower rates save power."
+    },
+    {
+      "key": "screensaverPanel",
+      "type": "select",
+      "title": "Right panel",
+      "options": [
+        "Sensor monitor",
+        "Weather"
+      ],
+      "default": "Sensor monitor",
+      "group": "Screensaver",
+      "description": "The screensaver's right side: the sensor sweep, or the weather from a Home Assistant weather entity."
+    },
+    {
+      "key": "weatherEntity",
+      "type": "entity",
+      "title": "Weather entity",
+      "default": "",
+      "group": "Screensaver",
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Weather"
+      },
+      "description": "The weather entity to show, such as weather.home."
+    },
+    {
+      "key": "weatherFeelsLike",
+      "type": "boolean",
+      "title": "Feels like",
+      "default": false,
+      "group": "Screensaver",
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Weather"
+      },
+      "description": "Show the apparent temperature in place of the actual one, when reported."
+    },
+    {
+      "key": "weatherForecast",
+      "type": "boolean",
+      "title": "Forecast",
+      "default": true,
+      "group": "Screensaver",
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Weather"
+      },
+      "description": "The next five days, when the entity has a daily forecast."
+    },
+    {
+      "key": "weatherHumidity",
+      "type": "boolean",
+      "title": "Humidity",
+      "default": true,
+      "group": "Screensaver",
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Weather"
+      },
+      "description": "Show humidity, when reported."
+    },
+    {
+      "key": "weatherWind",
+      "type": "boolean",
+      "title": "Wind",
+      "default": false,
+      "group": "Screensaver",
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Weather"
+      },
+      "description": "Show wind speed and direction, when reported."
+    },
+    {
+      "key": "weatherVisibility",
+      "type": "boolean",
+      "title": "Visibility",
+      "default": false,
+      "group": "Screensaver",
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Weather"
+      },
+      "description": "Show visibility, when reported."
+    }
+  ]
+}

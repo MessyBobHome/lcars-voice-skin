@@ -1,0 +1,326 @@
+/* Optional display face: drop lcars.woff2 / lcars.ttf / lcars.otf into fonts/ and it is used
+   everywhere, with Antonio as the fallback. */
+@font-face { font-family: "LCARS Display"; font-weight: 400; src: url(fonts/lcars.otf) format("opentype"), url(fonts/lcars.ttf) format("truetype"), url(fonts/lcars.woff2) format("woff2"); }
+@font-face { font-family: "LCARS Display"; font-weight: 700; src: url(fonts/lcars.otf) format("opentype"), url(fonts/lcars.ttf) format("truetype"), url(fonts/lcars.woff2) format("woff2"); }
+@font-face { font-family: Antonio; src: url(fonts/antonio-400.woff2) format("woff2"); font-weight: 400; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Antonio; src: url(fonts/antonio-ext-400.woff2) format("woff2"); font-weight: 400; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Antonio; src: url(fonts/antonio-700.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-ext-400.woff2) format("woff2"); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  /* Color roles. The page sets them from the Color era setting; these are Classic. */
+  --primary: #8899ff; --secondary: #d29b7f; --accent: #eb943a; --highlight: #baa4e5; --alert: #cf4f4f;
+  --text: #fcc19f; --aux: #ea9c72; --readout: #8899ff; --bright: #fcc19f;
+  /* Darker shades the page works out from them: d is dim, m is mid, s is a touch darker. */
+  --primary-d: #3d4573; --secondary-d: #5e4639; --secondary-s: #b5856d; --accent-d: #6a431a; --accent-m: #b06f2c; --highlight-d: #544a67;
+  /* Text size settings, as factors. */
+  --t-answer: 1; --t-command: 1; --t-tags: 1; --t-banner: 1; --t-status: 1; --t-labels: 1; --t-data: 1; --t-meter: 1; --t-docked: 1; --t-clock: 1; --t-clockinfo: 1; --cfit: 1; --t-weather: 1; --wfit: 1; --wfit2: 1; --al-pulse: #cc0000; --al-text: #ff0000; --al-period: 1s;
+  --scale: 1; --fit: 1; --backdrop: 0.94; --k: 1; --ka: var(--k); --spd: 1; --bfit: 1; --flash: #ffffff;
+}
+/* Answer font. LCARS follows the console's own face; the others carry their own size factor and spacing. */
+.af-antonio { --ka: 1; }
+.af-antonio .answer { font-family: Antonio, "Arial Narrow", sans-serif; }
+.af-atkinson { --ka: 0.88; }
+.af-atkinson .answer { font-family: "Atkinson Hyperlegible", sans-serif; line-height: 1.3; }
+/* Dim at night: a dark veil over the whole console, eased in. */
+.veil { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 60; transition: opacity 1.5s ease; }
+.night > .veil { opacity: 0.55; }
+/* Typed labels that run long: buttons shrink to fit (see fitPills), the rest end in an ellipsis. */
+.pill { --pfit: 1; }
+.dock .cap b, .dock .cap span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scope-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbl { text-overflow: ellipsis; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font-family: "LCARS Display", Antonio, "Arial Narrow", sans-serif; color: var(--accent); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.booting { visibility: hidden; }
+.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, var(--backdrop)); }
+
+/* ───────────── Full screen ─────────────
+   Laid out in pixels on a 1280×800 canvas, the Echo Show 8's screen, and scaled to fit
+   whatever the overlay really is. Wider screens get a wider canvas, so the bars stretch. */
+.stage {
+  position: fixed; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0;
+  --L: 190px;        /* sidebar width */
+  --seam: 5px;       /* black seams between blocks */
+  --bar: 22px;       /* bar height */
+  --r-out: 140px;    /* outer elbow curve */
+  --r-in: 56px;      /* inner elbow curve */
+  --p1: 100px;       /* top sidebar panel */
+  --bar1: 240px;     /* top of the upper bar row */
+  --bar2: 272px;     /* top of the lower bar row */
+  --elb2: 152px;     /* lower elbow height */
+  --run: 380px;      /* how far the elbows run right */
+}
+.lbl { position: absolute; display: flex; justify-content: flex-end; align-items: flex-end; padding: 0 10px 8px 0; color: #000; font-weight: 700; font-size: calc(19px * var(--k) * var(--t-labels)); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; }
+.lbl.top { align-items: flex-start; padding-top: 12px; }
+
+/* Sidebar, top: a violet panel, then the bluey elbow sweeping into the upper bars. */
+#p1 { left: 0; top: 0; width: var(--L); height: var(--p1); background: var(--highlight); }
+/* Each elbow is one shape: the sidebar block, its outer curve, the inner curve and the bar it runs into, drawn in
+   drawElbows(). Built from separate pieces, their edges showed as hairlines once the screen was scaled. */
+.elbow { position: absolute; left: 0; overflow: visible; }
+.elbow.up { top: calc(var(--p1) + var(--seam)); }
+.elbow.dn { top: var(--bar2); }
+.elbow.up path { fill: var(--primary); }
+.elbow.dn path { fill: var(--secondary); }
+
+/* Bar rows, with black seams. The first piece is the elbow's own arm. */
+.bars-row { position: absolute; left: calc(var(--L) - 1px); right: 0; height: var(--bar); display: flex; gap: var(--seam); }
+.bars-row.up { top: var(--bar1); }
+.bars-row.dn { top: var(--bar2); }
+.bars-row i { display: block; height: 100%; }
+.bars-row .arm { width: var(--run); visibility: hidden; }
+.up .arm { background: var(--primary); } .up .b2 { width: 40px; background: var(--accent); } .up .b3 { width: 200px; background: var(--primary); } .up .b4 { flex: 1; background: var(--primary); } .up .b5 { width: 50px; background: var(--alert); }
+.dn .arm { background: var(--secondary); } .dn .b2 { width: 40px; background: var(--alert); } .dn .b3 { width: 200px; height: 11px; background: var(--secondary); } .dn .b4 { flex: 1; background: var(--primary); } .dn .b5 { width: 50px; background: var(--secondary); }
+/* The voice level, set on this bar alone by the page, so a new level restyles one element. */
+.up .b2 { --lv: 0; opacity: calc(0.55 + var(--lv) * 0.45); }
+
+/* Sidebar, bottom: panels under the lower elbow. */
+.side { position: absolute; left: 0; width: var(--L); top: calc(var(--bar2) + var(--elb2) + var(--seam)); bottom: 0; display: flex; flex-direction: column; gap: var(--seam); }
+.side .lbl { position: relative; }
+.side .p4 { flex: 120; background: var(--alert); }
+.side .p5 { flex: 46; background: var(--accent); align-items: center; padding-bottom: 0; }
+.side .p6 { flex: 160; background: var(--secondary); }
+.side .p7 { flex: 60; background: var(--primary); align-items: flex-start; padding-top: 12px; }
+
+/* Banner, data cascade and the state buttons. */
+.banner { position: absolute; right: 0; top: -4px; font-size: calc(64px * var(--k) * var(--t-banner) * var(--bfit)); line-height: 1.1; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.cascade { position: absolute; left: calc(var(--L) + 34px); right: 440px; top: 92px; display: flex; flex-direction: column; font-size: calc(18px * var(--k) * var(--t-data)); line-height: 1; font-variant-numeric: tabular-nums; }
+.cascade .row { display: flex; justify-content: space-between; gap: 10px; height: 21px; overflow: hidden; color: var(--accent); }
+.cascade .row span { white-space: nowrap; text-align: right; }
+/* The readout as thelcars.com animates it today: one 6 second cycle in which the rows appear from the top down out
+   of black, in three waves, and each wave flashes white twice. Rows 1 and 2, 3, 4 and 5, then 6. */
+/* The page steps the rows through these, from timers (see Stepped animations in lcars.js). */
+/* Processing: the cycle runs three times as fast. */
+/* Standing by, or animation off: the readout holds still in the template's frozen pattern. */
+.done:not(.saver) .cascade .row, .calm .cascade .row { color: var(--accent); }
+.done:not(.saver) .cascade .row:nth-child(2), .calm .cascade .row:nth-child(2) { color: var(--accent-m); }
+.done:not(.saver) .cascade .row:nth-child(3), .calm .cascade .row:nth-child(3) { color: var(--text); }
+.done:not(.saver) .cascade .row:nth-child(5), .calm .cascade .row:nth-child(5) { color: var(--secondary); }
+.done:not(.saver) .cascade .row:nth-child(6), .calm .cascade .row:nth-child(6) { color: var(--flash); }
+/* The top sidebar panel swaps colours every 2.75 seconds, as the site's does. */
+#p1.alt { background-color: var(--accent); }
+
+.pills { position: absolute; right: 0; top: 88px; display: grid; grid-template-columns: 200px 200px; gap: 10px; }
+/* Faded text upsets some fonts' rendering, so a resting pill is a darker colour, not see-through. */
+.pill { height: 66px; border-radius: 100vmax; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 26px 10px 0; color: #000; font-weight: 700; font-size: calc(21px * var(--k) * var(--t-labels) * var(--pfit)); line-height: 1; text-transform: uppercase; white-space: nowrap; background: var(--d); transition: background-color 0.2s; }
+.pill.p0 { --c: var(--primary); --d: var(--primary-d); } .pill.p1 { --c: var(--secondary); --d: var(--secondary-d); }
+.pill.p2 { --c: var(--accent); --d: var(--accent-d); } .pill.p3 { --c: var(--highlight); --d: var(--highlight-d); }
+/* The lit button blinks as the site's first button does: on for 70% of 6 seconds, then off. Off is the dim
+   colour rather than gone, so the state still reads. */
+.pill.on { background: var(--c); }
+.stage:not(.calm) .pill.on { transition: none; }
+.pill.on.dim { background: var(--d); }
+
+/* ───────────── Alerts ─────────────
+   After thelcars.com's Red Alert theme: the frame pulses white and the alert color, each part a moment after the last
+   so the pulse sweeps across, and the readout flickers. Yellow, red and blue share the look, set by --al-pulse (the
+   frame's color), --al-text (the readout's) and --al-period (one pulse: 2 s yellow, 1 s red, 1.5 s blue). */
+@keyframes alert-bg { 0%, 25% { background-color: #f7f7f7; } 50%, 80% { background-color: var(--al-pulse); } 90%, 100% { background-color: #f7f7f7; } }
+@keyframes alert-fill { 0%, 25% { fill: #f7f7f7; } 50%, 80% { fill: var(--al-pulse); } 90%, 100% { fill: #f7f7f7; } }
+@keyframes alert-border { 0%, 25% { border-color: #f7f7f7; } 50%, 80% { border-color: var(--al-pulse); } 90%, 100% { border-color: #f7f7f7; } }
+@keyframes alert-text { 0%, 75% { color: var(--al-text); } 80%, 90% { color: #000; } 100% { color: #f7f7f7; } }
+/* The frame's elbows, bars and sidebar blocks take the alert's color, and a white copy over each fades out and back:
+   the same blend as fading the color itself, but the graphics chip does it without repainting the shapes. The white
+   sits under the labels' words. */
+@keyframes alert-wash { 0%, 25% { opacity: 1; } 50%, 80% { opacity: 0; } 90%, 100% { opacity: 1; } }
+.elbow.wash { display: none; }
+.alerting .elbow:not(.wash) path { fill: var(--al-pulse); }
+.alerting .elbow.wash { display: block; will-change: opacity; animation: alert-wash var(--al-period) ease infinite backwards; }
+.alerting .elbow.wash path { fill: #f7f7f7; }
+.alerting .elbow.dn.wash { animation-delay: .3s; }
+.stage.alerting .bars-row i, .stage.alerting .side .lbl, .stage.alerting #p1 { background: var(--al-pulse); isolation: isolate; }
+.stage.alerting .bars-row i { position: relative; }
+.stage.alerting .bars-row i::before, .stage.alerting .side .lbl::before, .stage.alerting #p1::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: #f7f7f7; will-change: opacity;
+  animation: alert-wash var(--al-period) ease infinite backwards; }
+.stage.alerting .bars-row .b2::before, .stage.alerting .side .p7::before { animation-delay: .3s; }
+.stage.alerting .bars-row .b3::before { animation-delay: .4s; } .stage.alerting .bars-row .b4::before { animation-delay: .5s; }
+.stage.alerting .bars-row .b5::before { animation-delay: .7s; }
+.stage.alerting .side .p4::before { animation-delay: .1s; } .stage.alerting .side .p6::before { animation-delay: .8s; }
+.dock.alerting .cap, .dock.alerting .rail i, .dock.alerting .end i { animation: alert-bg var(--al-period) ease infinite; }
+.stage.alerting .cascade .row { animation: alert-text calc(var(--al-period) * 2) infinite; }
+.stage.alerting .cascade .row:nth-child(2) { animation-delay: .2s; } .stage.alerting .cascade .row:nth-child(3) { animation-delay: .3s; }
+.stage.alerting .cascade .row:nth-child(4) { animation-delay: .4s; } .stage.alerting .cascade .row:nth-child(5) { animation-delay: .5s; }
+.stage.alerting .cascade .row:nth-child(6) { animation-delay: .6s; }
+.alerting .banner { color: var(--text); }
+/* The weather frame pulses with the rest: down the elbow, along the bottom bar, then the outline. */
+.alerting .wxf > * { animation: alert-fill var(--al-period) ease infinite; }
+.alerting .wxf > :nth-child(2) { animation-delay: .1s; } .alerting .wxf > :nth-child(3) { animation-delay: .2s; }
+.alerting .wxf > :nth-child(4) { animation-delay: .7s; } .alerting .wxf > :nth-child(5) { animation-delay: .3s; }
+.alerting .wxf > :nth-child(6) { animation-delay: .4s; } .alerting .wxf > :nth-child(7) { animation-delay: .45s; }
+.alerting .wxf > :nth-child(8) { animation-delay: .5s; } .alerting .wxf > :nth-child(9) { animation-delay: .6s; }
+.alerting .wx-in { animation: alert-border var(--al-period) ease .35s infinite; }
+
+/* ───────────── Screensaver ─────────────
+   The same console, with the time, date, stardate and room where the conversation goes. */
+.clockface { position: absolute; left: calc(var(--L) + 40px); right: 495px; top: 306px; bottom: 16px; display: none; flex-direction: column; justify-content: center; gap: 4px; overflow: hidden; }
+.saver .clockface { display: flex; }
+.saver .words { display: none; }
+
+/* The weather panel: the screensaver's right panel when Right panel is Weather. */
+.wx { position: absolute; right: 24px; top: 306px; width: 444px; height: 466px; display: none; overflow: visible; --fv: 24px; --ft: 22px; }
+/* The image frame from thelcars.com around the weather: an elbow down the left, the title and an end cap on the top
+   bar, a broken bar along the bottom and a thin rounded outline round the content. The shape is drawn in
+   drawFrame(), so it fits the title. */
+.wxf { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wxf-title { position: absolute; top: calc(var(--ft) * -0.12); right: calc(var(--ft) + 14px); height: var(--ft); font-size: calc(31px * var(--k) * var(--tfit, 1)); line-height: 1; color: var(--accent); text-transform: uppercase; white-space: nowrap; }
+.wx-in { position: absolute; left: calc(var(--fv) + 12px); right: 4px; top: calc(var(--ft) + 12px); bottom: calc(var(--ft) + 12px); border: 2px solid var(--text); border-radius: 14px; padding: 12px 14px; overflow: hidden; }
+.wxmode .scope { display: none; }
+.wxmode .wx { display: block; }
+/* The weather frame takes the status word's place on the screensaver. */
+.wxmode .footer { display: none; }
+.wx-body { position: relative; height: 100%; display: flex; flex-direction: column; gap: calc(12px * var(--t-weather) * var(--wfit)); }
+.wx-now { display: flex; align-items: center; gap: calc(18px * var(--t-weather) * var(--wfit)); }
+.wx-icon { flex: none; width: calc(96px * var(--t-weather) * var(--wfit)); height: calc(96px * var(--t-weather) * var(--wfit)); }
+.wx-icon svg, .wx-day i svg { width: 100%; height: 100%; display: block; }
+.wx-temp { font-size: calc(104px * var(--k) * var(--t-weather) * var(--wfit)); line-height: 0.9; color: var(--accent); white-space: nowrap; }
+.wx-temp small { font-size: 0.4em; color: var(--highlight); margin-left: 0.06em; vertical-align: top; }
+.wx-cond { font-size: calc(30px * var(--k) * var(--t-weather) * var(--wfit)); line-height: 1; color: var(--highlight); text-transform: uppercase; white-space: nowrap; }
+.wx-cond em { font-style: normal; color: var(--readout); margin-left: 0.5em; font-size: 0.8em; }
+.wx-rows { display: flex; flex-direction: column; gap: calc(6px * var(--t-weather) * var(--wfit2)); }
+.wx-row { display: flex; align-items: center; gap: calc(12px * var(--t-weather) * var(--wfit2)); font-size: calc(24px * var(--k) * var(--t-weather) * var(--wfit2)); line-height: 1; white-space: nowrap; }
+.wx-row span { flex: none; min-width: 6.2em; padding: 0.22em 0.7em 0.18em 0.5em; border-radius: 0 100vmax 100vmax 0; background: var(--primary); color: #000; font-weight: 700; font-size: 0.78em; text-transform: uppercase; text-align: right; }
+.wx-row:nth-child(2) span { background: var(--secondary); } .wx-row:nth-child(3) span { background: var(--aux); }
+.wx-row b { font-weight: 400; color: var(--text); text-transform: uppercase; }
+.wx-fc { display: flex; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: calc(10px * var(--t-weather) * var(--wfit2)); border-top: 5px solid var(--secondary); }
+.wx-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: calc(22px * var(--k) * var(--t-weather) * var(--wfit2)); line-height: 1; white-space: nowrap; }
+.wx-day span { color: var(--highlight); text-transform: uppercase; }
+.wx-day i { width: calc(40px * var(--t-weather) * var(--wfit2)); height: calc(40px * var(--t-weather) * var(--wfit2)); }
+.wx-day b { font-weight: 400; color: var(--accent); }
+.wx-day em { font-style: normal; color: var(--readout); font-size: 0.85em; }
+.wx-none { font-size: calc(26px * var(--k) * var(--t-weather)); color: var(--readout); text-transform: uppercase; }
+.portrait .wx { left: calc(var(--L) + 34px); right: 30px; width: auto; top: auto; bottom: 96px; height: 330px; }
+.cf-time { font-size: calc(200px * var(--k) * var(--t-clock) * var(--cfit)); line-height: 0.92; color: var(--accent); white-space: nowrap; }
+.cf-time small { font-size: 0.32em; margin-left: 0.12em; color: var(--highlight); }
+.cf-date { font-size: calc(44px * var(--k) * var(--t-clockinfo) * var(--lfit, 1)); line-height: 1.1; color: var(--highlight); text-transform: uppercase; white-space: nowrap; }
+.cf-sd { font-size: calc(38px * var(--k) * var(--t-clockinfo) * var(--lfit, 1)); line-height: 1.1; color: var(--text); text-transform: uppercase; white-space: nowrap; }
+.portrait .clockface { left: calc(var(--L) + 34px); right: 30px; top: 306px; bottom: 420px; }
+
+/* The words: what you said and the answer. */
+.words { position: absolute; left: calc(var(--L) + 40px); right: 495px; top: 336px; bottom: 30px; display: flex; flex-direction: column; gap: calc(14px * var(--k) * var(--scale) * var(--fit)); overflow: hidden; }
+.tag { display: inline-flex; align-self: flex-start; align-items: center; height: max(calc(20px * var(--k) * var(--t-tags)), calc(26px * var(--k) * var(--t-tags) * var(--scale) * var(--fit))); padding: 0 16px 0 14px; border-radius: 0 100vmax 100vmax 0; background: var(--accent); color: #000; font-weight: 700; font-size: max(calc(15px * var(--k) * var(--t-tags)), calc(18px * var(--k) * var(--t-tags) * var(--scale) * var(--fit))); letter-spacing: 0.04em; text-transform: uppercase; }
+.tag.t2 { background: var(--primary); }
+.said { font-size: max(calc(22px * var(--k) * var(--t-command)), calc(32px * var(--k) * var(--t-command) * var(--scale) * var(--fit))); line-height: 1.12; color: var(--highlight); text-transform: uppercase; overflow-wrap: anywhere; }
+.answer { font-size: calc(44px * var(--ka) * var(--t-answer) * var(--scale) * var(--fit)); line-height: calc(1.2 - (var(--ka) - 1) * 0.6); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The reply scrolls when it runs past its space, under what you said, which stays put. It fades at an edge with more
+   to read past it. */
+.reply { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: calc(14px * var(--k) * var(--scale) * var(--fit)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.reply::-webkit-scrollbar { display: none; }
+.reply.scrolls { --fu: 0; --fd: 1;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, calc(1 - var(--fu))), #000 56px, #000 calc(100% - 56px), rgba(0, 0, 0, calc(1 - var(--fd))));
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, calc(1 - var(--fu))), #000 56px, #000 calc(100% - 56px), rgba(0, 0, 0, calc(1 - var(--fd)))); }
+.answer.typing::after { content: ""; display: inline-block; width: 0.42em; height: 0.78em; margin-left: 0.18em; background: var(--accent); border-radius: 0 100vmax 100vmax 0; animation: cursor 0.8s steps(1) infinite; }
+@keyframes cursor { 50% { opacity: 0; } }
+.tools { flex: none; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: max(calc(16px * var(--k) * var(--t-tags)), calc(21px * var(--k) * var(--t-tags) * var(--scale) * var(--fit))); color: var(--primary); text-transform: uppercase; letter-spacing: 0.03em; }
+.tools li { display: flex; align-items: center; gap: 10px; }
+.tools li::before { content: ""; flex: none; width: 26px; height: 14px; background: var(--secondary); border-radius: 0 100vmax 100vmax 0; }
+/* What you said, landscape: one line above the readout, kept to the safe zone, cut with an ellipsis when long. Its
+   Input tag grows no larger than usual there, so What you said can go to 125%. It shrinks only if Kiosk Satellite's
+   Text size would make it taller than its space (--qfit). */
+.asked { position: absolute; left: calc(var(--L) + 40px); right: calc(var(--pww, 554px) - 24px); top: 8px; height: 78px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.asked .tag { flex: none; height: calc(20px * var(--k) * min(var(--t-tags), 1) * var(--scale) * var(--qfit, 1)); font-size: calc(14px * var(--k) * min(var(--t-tags), 1) * var(--scale) * var(--qfit, 1)); }
+.asked .said { flex: none; font-size: calc(28px * var(--k) * var(--t-command) * var(--scale) * var(--qfit, 1)); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saver .asked { display: none; }
+.prompt { font-size: calc(44px * var(--k) * var(--t-command) * var(--scale)); color: var(--accent); text-transform: uppercase; animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { color: var(--accent-d); } }
+
+/* The audio monitor: two bracket VU meters (left: the voice now, right: its peak) around a
+   ripple of bars, the newest level in the middle row spreading out to the edges. */
+.scope { position: absolute; right: 30px; top: 360px; width: 430px; height: 300px; }
+.scope-label { position: absolute; left: 0; right: 0; top: -38px; text-align: center; font-size: calc(22px * var(--k) * var(--t-meter)); letter-spacing: 0.3em; color: var(--highlight); text-transform: uppercase; }
+.meter { position: absolute; top: 0; bottom: 0; width: 100px; }
+.meter.l { left: 0; } .meter.r { right: 0; transform: scaleX(-1); }
+.bracket { position: absolute; right: 0; top: 0; bottom: 0; width: 46px; border: solid var(--aux); border-width: 22px 0 22px 24px; border-radius: 40px 0 0 40px / 46px 0 0 46px; }
+.ladder { position: absolute; right: 46px; top: 46px; bottom: 46px; width: 12px; display: flex; flex-direction: column-reverse; gap: 3px; }
+.ladder i { flex: 1; background: var(--accent); opacity: 0.22; }
+.ladder i.c1 { background: var(--aux); } .ladder i.c2 { background: var(--alert); }
+.ladder i.on { opacity: 1; }
+.ticks { position: absolute; right: 62px; top: 46px; bottom: 46px; width: 16px; }
+.ticks b { position: absolute; right: 0; height: 3px; width: 10px; margin-top: -1px; background: var(--accent); }
+.ticks b.m { width: 16px; }
+.nums { position: absolute; right: 82px; top: 46px; bottom: 46px; display: flex; flex-direction: column; justify-content: space-between; font-size: calc(26px * var(--k) * var(--t-meter)); line-height: 0; color: var(--readout); }
+.meter.r .nums span { display: inline-block; transform: scaleX(-1); }
+.marker { position: absolute; right: -16px; top: 0; width: 34px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--bright); will-change: transform; }
+.vbars { position: absolute; left: 132px; right: 132px; top: 22px; bottom: 22px; display: flex; flex-direction: column; justify-content: space-between; }
+.vbars i { display: block; height: 10px; width: 100%; border-radius: 100vmax; transform: scaleX(0.06); will-change: transform; background: var(--primary); }
+.vbars i.d0 { background: var(--accent); } .vbars i.d1 { background: var(--aux); } .vbars i.d2 { background: var(--secondary); }
+.vbars i.d3 { background: var(--text); } .vbars i.d4 { background: var(--highlight); }
+
+.footer { position: absolute; right: 0; bottom: 4px; font-size: calc(64px * var(--k) * var(--t-status)); line-height: 1; color: var(--accent); white-space: nowrap; text-transform: uppercase; }
+
+/* A long answer: the meters step aside and the words take the width. */
+.wide .scope { display: none; }
+.wide .words { right: 30px; bottom: 76px; }
+/* Kiosk Satellite is about to show its weather, quote, image or video panel at the right: the console makes way and
+   frames the space it lands in, with the status as the frame's title. */
+.panel .scope, .panel .footer, .panel .pills { display: none; }
+.panel .words, .panel.wide .words { right: var(--pw, 470px); bottom: 30px; }
+/* On a landscape screen the words always keep out of where a picture of Kiosk Satellite's would land (the picture
+   frame's width), panel or not, so one never covers them, even before the frame is up. */
+.stage:not(.portrait) .words, .stage.panel:not(.portrait) .words { right: max(495px, var(--pww, 554px)); bottom: 30px; }
+.panel .bars-row, .panel .cascade { right: var(--pb, 460px); }
+/* Images and videos come wider. */
+.panel.pwide .words, .panel.pwide.wide .words { right: var(--pww, 540px); }
+/* No panel coming, as Draw picture frames early tells, and an answer too long for its space beside the audio monitor:
+   it has the whole width, the monitor and the status word making way for the rest of the turn. */
+.stage.roomy:not(.portrait) .words { right: 30px; }
+.roomy .scope, .roomy .footer { display: none; }
+.panel.pwide .bars-row, .panel.pwide .cascade { right: var(--pbw, 530px); }
+/* The bars give up their middle pieces' length; the elbow's arm and the end pieces keep theirs. */
+.panel .bars-row i { flex-shrink: 0; }
+.panel .bars-row .b3 { flex-shrink: 1; min-width: 20px; }
+.panel .bars-row .b4 { min-width: 0; }
+.pf { position: absolute; display: none; --fv: 24px; --ft: 22px; }
+.panel #pf, .panel.pwide #pfw { display: block; }
+.panel.pwide #pf { display: none; }
+/* Drawn ahead, out of sight: the frames, and the readout measured at each narrower width. */
+.pf-ready .pf { display: block !important; visibility: hidden !important; }
+.narrow .cascade { right: var(--pb, 460px); }
+.narrow-w .cascade { right: var(--pbw, 530px); }
+
+/* Processing: the sidebar chases. */
+.side .lbl::after, #p1::after, .dock .cap::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.dock .cap { position: relative; }
+.thinking .side .lbl::after, .thinking #p1::after { animation: veil 0.9s steps(1) infinite; }
+.thinking .side .p5::after { animation-delay: .15s; } .thinking .side .p6::after { animation-delay: .3s; } .thinking .side .p7::after { animation-delay: .45s; } .thinking #p1::after { animation-delay: .6s; }
+@keyframes veil { 0% { opacity: 0; } 35% { opacity: 0.45; } }
+.thinking .bars-row.up .b3, .thinking .bars-row.up .b4 { animation: chase 0.6s steps(1) infinite; }
+.thinking .bars-row.up .b4 { animation-delay: .3s; }
+@keyframes chase { 0% { opacity: 1; } 35% { opacity: 0.5; } }
+
+/* Portrait: an 800-wide canvas, the cascade folds away and the meters go under the words. */
+.stage.portrait { --L: 140px; --r-out: 100px; --r-in: 40px; --p1: 70px; --bar1: 214px; --bar2: 246px; --elb2: 110px; --run: 260px; }
+.portrait .banner { font-size: calc(52px * var(--k) * var(--t-banner) * var(--bfit)); }
+.portrait .cascade { display: none; }
+.portrait .pills { top: 70px; grid-template-columns: 300px 300px; }
+.portrait .pill { height: 56px; }
+.portrait .bars-row .b3 { width: 120px; }
+.portrait .words { left: calc(var(--L) + 34px); right: 30px; top: 306px; bottom: 420px; }
+.portrait .scope { left: calc(var(--L) + 70px); right: 40px; width: auto; top: auto; bottom: 100px; height: 260px; }
+.portrait .footer { font-size: calc(56px * var(--k) * var(--t-status)); }
+.portrait.wide .words { bottom: 80px; }
+
+/* ───────────── Docked ───────────── */
+.dock { position: fixed; inset: 0; display: flex; align-items: stretch; gap: 5px; background: rgba(0, 0, 0, 0.96); border-radius: 100vmax 26px 26px 100vmax; overflow: hidden; }
+.dock .cap { flex: none; width: 128px; background: var(--accent); border-radius: 100vmax 0 0 100vmax; color: #000; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; padding: 10px 12px 10px 0; font-weight: 700; font-size: calc(15px * var(--k) * var(--t-docked)); line-height: 1; text-transform: uppercase; }
+.dock .cap b { font-size: calc(19px * var(--k) * var(--t-docked)); }
+.dock .cap.thinking-cap::after { animation: veil 0.7s steps(1) infinite; }
+.dock .mid { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dock .rail { flex: none; display: flex; gap: 5px; height: 11px; }
+.dock .rail i { display: block; height: 100%; }
+.dock .rail i:nth-child(1) { flex: 6; background: var(--primary); } .dock .rail i:nth-child(2) { flex: 1; background: var(--accent); } .dock .rail i:nth-child(3) { flex: 3; background: var(--primary); }
+.dock .rail.lo i:nth-child(1) { background: var(--secondary); } .dock .rail.lo i:nth-child(2) { background: var(--alert); } .dock .rail.lo i:nth-child(3) { background: var(--secondary); }
+.dock .dwords { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 6px 4px 10px; overflow: hidden; }
+.dock .said { font-size: calc(16px * var(--k) * var(--t-docked) * var(--scale)); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock .answer { font-size: calc(21px * var(--ka) * var(--t-docked) * var(--scale)); line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.dock .prompt { font-size: calc(22px * var(--k) * var(--t-docked) * var(--scale)); }
+.dock .vu { flex: none; width: 74px; display: flex; flex-direction: column-reverse; gap: 3px; padding: 10px 0; }
+.dock .vu i { flex: 1; border-radius: 0 100vmax 100vmax 0; background: var(--accent); opacity: 0.25; }
+.dock .vu i:nth-child(n+5) { background: var(--secondary); } .dock .vu i:nth-child(n+7) { background: var(--alert); }
+.dock .vu i.on { opacity: 1; }
+.dock .end { flex: none; width: 26px; display: flex; flex-direction: column; gap: 5px; }
+.dock .end i { flex: 1; background: var(--alert); } .dock .end i:first-child { background: var(--highlight); border-top-right-radius: 22px; } .dock .end i:last-child { background: var(--primary); border-bottom-right-radius: 22px; }

@@ -1,0 +1,117 @@
+<!doctype html>
+<!--
+  LCARS voice skin and screensaver for Kiosk Satellite.
+  Design: LCARS Inspired Website Template designed & developed by Jim Robertus, www.TheLCARS.com
+  (https://www.thelcars.com), with modifications: adapted into a voice skin and screensaver on a 1280x800 canvas,
+  color guide eras mapped to console roles, and the cascade, panel, button and Red Alert animations reimplemented.
+  The design remains under TheLCARS.com's license (https://www.thelcars.com/license/): free non-commercial personal
+  use with this credit; no distribution or commercial use without the author's written consent.
+  STAR TREK and related marks are trademarks of CBS Studios Inc. LCARS was designed by Michael Okuda.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCARS</title>
+<link rel="stylesheet" href="lcars.css">
+</head>
+<body>
+<div class="backdrop" id="backdrop"></div>
+
+<div class="stage" id="stage" hidden>
+  <div class="lbl" id="p1">LCARS</div>
+  <svg class="elbow up" id="elbowUp" aria-hidden="true"><path/></svg>
+  <svg class="elbow up wash" id="elbowUpW" aria-hidden="true"><path/></svg>
+  <div class="lbl top" id="clockLbl" style="left:0;width:var(--L);top:calc(var(--p1) + var(--seam))">00:00:00</div>
+  <div class="bars-row up"><i class="arm"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i></div>
+
+  <svg class="elbow dn" id="elbowDn" aria-hidden="true"><path/></svg>
+  <svg class="elbow dn wash" id="elbowDnW" aria-hidden="true"><path/></svg>
+  <div class="lbl" id="sdLbl" style="left:0;width:var(--L);top:var(--bar2);height:var(--elb2)">SD 00000.0</div>
+  <div class="bars-row dn"><i class="arm"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i></div>
+  <div class="side">
+    <div class="lbl p4" id="p4">04-765466</div>
+    <div class="lbl p5" id="modeLbl">05-LISTEN</div>
+    <div class="lbl p6" id="lvLbl">06-000000</div>
+    <div class="lbl p7" id="p7">07-224353</div>
+  </div>
+
+  <div class="banner" id="banner">LCARS ACCESS 47</div>
+  <div class="cascade" id="cascade"></div>
+  <div class="pills">
+    <div class="pill p0" data-phase="listening">LISTENING</div>
+    <div class="pill p1" data-phase="thinking">PROCESSING</div>
+    <div class="pill p2" data-phase="answering">RESPONDING</div>
+    <div class="pill p3" data-phase="done">STANDING BY</div>
+  </div>
+
+  <!-- What you said, on one line in the space above the readout (landscape); in portrait it moves into the words. -->
+  <div class="asked" id="asked" hidden>
+    <div class="tag" id="saidTag" hidden>INPUT</div>
+    <div class="said" id="said" hidden></div>
+  </div>
+
+  <div class="words" id="words">
+    <div class="prompt" id="prompt">AWAITING VOCAL INPUT</div>
+    <div class="tag t2" id="ansTag" hidden>COMPUTER</div>
+    <div class="reply" id="reply" hidden>
+      <div class="answer" id="answer" hidden></div>
+    </div>
+    <ul class="tools" id="tools" hidden></ul>
+  </div>
+
+  <!-- The frames Kiosk Satellite's panels land in: weather, quotes and Wikipedia cards, then the wider images and
+       videos. -->
+  <div class="pf" id="pf">
+    <svg class="wxf" id="pfFrame" aria-hidden="true"></svg>
+    <div class="wxf-title" id="pfCap">RESPONDING</div>
+    <div class="wx-in"></div>
+  </div>
+  <div class="pf" id="pfw">
+    <svg class="wxf" id="pfwFrame" aria-hidden="true"></svg>
+    <div class="wxf-title" id="pfwCap">RESPONDING</div>
+    <div class="wx-in"></div>
+  </div>
+
+  <div class="clockface" id="clockface">
+    <div class="cf-time" id="cfTime"></div>
+    <div class="cf-date" id="cfDate"></div>
+    <div class="cf-sd" id="cfSd"></div>
+  </div>
+
+  <div class="wx" id="wx">
+    <svg class="wxf" id="wxFrame" aria-hidden="true"></svg>
+    <div class="wxf-title" id="wxCap">ENVIRONMENTAL CONDITIONS</div>
+    <div class="wx-in"><div class="wx-body" id="wxBody"></div></div>
+  </div>
+
+  <div class="scope" id="scope">
+    <div class="scope-label" id="scopeLbl">VOCAL INPUT MONITOR</div>
+    <div class="meter l"><div class="nums"></div><div class="ticks"></div><div class="ladder"></div><div class="bracket"></div><div class="marker"></div></div>
+    <div class="vbars" id="vbars"></div>
+    <div class="meter r"><div class="nums"></div><div class="ticks"></div><div class="ladder"></div><div class="bracket"></div><div class="marker"></div></div>
+  </div>
+
+  <div class="footer" id="footer">LISTENING</div>
+  <div class="veil"></div>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <div class="cap" id="dcap"><span>LCARS</span><b id="dmode">LISTEN</b></div>
+  <div class="mid">
+    <div class="rail"><i></i><i></i><i></i></div>
+    <div class="dwords">
+      <div class="prompt" id="dprompt">AWAITING VOCAL INPUT</div>
+      <div class="said" id="dsaid" hidden></div>
+      <div class="answer" id="danswer" hidden></div>
+    </div>
+    <div class="rail lo"><i></i><i></i><i></i></div>
+  </div>
+  <div class="vu" id="vu"></div>
+  <div class="end"><i></i><i></i><i></i></div>
+  <div class="veil"></div>
+</div>
+
+<script src="lcars.js"></script>
+</body>
+</html>
