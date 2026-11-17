@@ -16,6 +16,10 @@ A voice skin and screensaver for [Kiosk Satellite](https://kiosksatellite.com) t
 
 Built for the Echo Show 8 (1280×800), but it works on other Kiosk Satellite devices too, in landscape or portrait.
 
+| Docked | Portrait |
+| --- | --- |
+| <img src="docs/docked.webp" alt="The docked LCARS bar along the bottom of the screen, with what you said and the answer" width="500"> | <img src="docs/portrait.webp" alt="LCARS on a portrait screen, with the answer above the audio monitor" width="220"> |
+
 ## Requirements
 
 - Kiosk Satellite 2026.10.45 or newer
@@ -62,6 +66,8 @@ All settings are in **Settings > Plugin Manager > LCARS**, and changes show righ
 | Alert | Off | Puts the console on Yellow, Red or Blue alert. See [Alerts](#alerts). |
 
 ### Colors
+
+![The console in each color era: Classic, Nemesis Blue, Lower Decks, Lower Decks PADD, Picard and Voyager](docs/color-eras.webp)
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -112,6 +118,8 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 
 ### Screensaver
 
+![The screensaver with the sensor sweep, and with the weather and forecast](docs/screensaver.webp)
+
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Right panel | Sensor monitor | The sensor sweep, or the weather. |
@@ -123,6 +131,8 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 
 Kiosk Satellite shows weather, stock, image and video panels on the right side of the screen. LCARS draws an LCARS frame around them and keeps the text out of their way.
 
+![Kiosk Satellite's weather card in an LCARS frame, beside the answer](docs/picture-frame.webp)
+
 Normally the frame appears when the panel does. **Draw picture frames early** draws it sooner, while the answer is still being written:
 
 | Option | How it works |
@@ -132,6 +142,8 @@ Normally the frame appears when the panel does. **Draw picture frames early** dr
 | Off | The frame appears with the panel. |
 
 ## Alerts
+
+![LCARS on red alert: the frame pulses red and white and the banner reads RED ALERT](docs/red-alert.webp)
 
 An alert makes the frame pulse and puts the alert's name in the banner, on both the voice skin and the screensaver.
 
