@@ -2,6 +2,7 @@
 package kiosk.lcars;
 
 import java.util.Calendar;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
@@ -56,7 +57,7 @@ final class HelperWatch {
     }
 
     void heard(String words, long now) {
-        String text = ConversationWatch.normal(words);
+        String text = normal(words);
         if (text.isEmpty() || text.equals(heard)) return;
         heard = text;
         setAhead("");
@@ -82,14 +83,14 @@ final class HelperWatch {
         Object state = snapshot.get("state");
         Map<?, ?> a = snapshot.get("attributes") instanceof Map ? (Map<?, ?>) snapshot.get("attributes") : null;
         if (!(state instanceof String) || a == null) return;
-        if (!heard.equals(ConversationWatch.normal(a.get("words") instanceof String ? (String) a.get("words") : ""))) return;
+        if (!heard.equals(normal(a.get("words") instanceof String ? (String) a.get("words") : ""))) return;
         long time = parseTime(a.get("time"));
         if (time == Long.MIN_VALUE || time <= taken || Math.abs(now - time) > RECENT_MS) return;
         taken = time;
         // "none": a tool returned with nothing to show. Within a turn a card beats that, and the wide frame a card.
         String kind = !Boolean.TRUE.equals(a.get("display")) ? "none"
             : CARD.matcher((String) state).find() ? "card" : "wide";
-        if (ConversationWatch.rank(kind) > ConversationWatch.rank(ahead)) setAhead(kind);
+        if (rank(kind) > rank(ahead)) setAhead(kind);
     }
 
     /** Whether the helper's entity is there, so a turn without its word has no panel coming. */
@@ -123,5 +124,16 @@ final class HelperWatch {
             ms -= "+".equals(m.group(9)) ? offset : -offset;
         }
         return ms;
+    }
+
+    /** How much room a frame takes: a picture's more than a card's, and a card's more than none. */
+    static int rank(String kind) {
+        return "wide".equals(kind) ? 3 : "card".equals(kind) ? 2 : "none".equals(kind) ? 1 : 0;
+    }
+
+    /** Words as compared: lower case, letters and digits only, single spaces. */
+    static String normal(String words) {
+        if (words == null) return "";
+        return words.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 }

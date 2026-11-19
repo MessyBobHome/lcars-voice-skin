@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
-  "name": "LCARS",
+  "name": "LCARS Voice Skin",
   "version": "1.0.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
@@ -177,15 +177,22 @@
     {
       "key": "answerFont",
       "type": "select",
-      "title": "Answer font",
+      "title": "Font",
       "options": [
         "LCARS",
         "Antonio",
-        "Atkinson Hyperlegible"
+        "Atkinson Hyperlegible",
+        "Oswald",
+        "League Gothic",
+        "Barlow Condensed",
+        "Saira Condensed",
+        "Fjalla One",
+        "Roboto Condensed",
+        "Big Shoulders Display"
       ],
       "default": "LCARS",
       "group": "Text",
-      "description": "The answer's font. LCARS matches the console, Antonio is a little wider, and Atkinson Hyperlegible is the easiest to read across a room."
+      "description": "The font for the whole console. LCARS is the console's own face, Antonio unless you built the plugin with your own. Atkinson Hyperlegible is the easiest to read across a room. The rest are free condensed fonts."
     },
     {
       "key": "textAnswer",
@@ -468,29 +475,24 @@
       "description": "Dims the skin and screensaver while the kiosk's light sensor reads below this, until the room is half as bright again. 0 turns dimming off. Room light, under Readings, shows what the sensor sees."
     },
     {
-      "key": "earlyFrames",
-      "type": "select",
+      "key": "framesEarly",
+      "type": "boolean",
       "title": "Draw picture frames early",
-      "options": [
-        "Off",
-        "LLM Tool Call Helper",
-        "Conversation log"
-      ],
-      "default": "LLM Tool Call Helper",
+      "default": true,
       "group": "Display",
-      "description": "Draws the frame for a picture or weather panel as soon as the tool returns, before the answer is done. LLM Tool Call Helper reads a small Home Assistant integration's entity. Conversation log needs nothing installed, but admin access and tens of KB a turn."
+      "description": "Needs the free LLM Tool Call Helper integration in Home Assistant. Draws the frame for a picture or weather card while the answer is still coming in, and gives a long answer the whole width when no card is coming. Without the helper, the frame appears with the card."
     },
     {
       "key": "toolCallEntity",
-      "type": "string",
-      "title": "Tool call entity",
+      "type": "entity",
+      "title": "Helper's sensor",
       "default": "sensor.llm_tool_call",
       "group": "Display",
       "visibleWhen": {
-        "key": "earlyFrames",
-        "equals": "LLM Tool Call Helper"
+        "key": "framesEarly",
+        "equals": true
       },
-      "description": "LLM Tool Call Helper's entity in Home Assistant."
+      "description": "LLM Tool Call Helper's sensor. Leave it as it is unless you renamed it in Home Assistant."
     },
     {
       "key": "labels",

@@ -10,8 +10,8 @@ The first release.
 - An audio monitor that follows the voice, status buttons that light up as the turn moves from listening to processing to responding, and an animated readout.
 - What you said sits on one line at the top, beside the banner. In portrait it sits above the answer.
 - A long answer scrolls as it's spoken: it waits for the voice to start, then scrolls at about the pace of speech, with fades at the edges where there's more to read. Touch it to stop the scroll and read at your own pace. **Answer scroll speed** under Animation lets it keep up with faster or slower voices.
-- A frame drawn around Kiosk Satellite's weather card and picture panels (images, videos, cameras, Wikipedia), so a panel never lands on top of the words, buttons or bars.
-- **Draw picture frames early**, under Display, draws that frame while the answer is still being written, instead of when the panel arrives. It works with the optional [LLM Tool Call Helper](https://github.com/MessyBobHome/llm-tool-call-helper) integration (the default), or by following Home Assistant's conversation log, which needs nothing installed but needs admin access and downloads tens of KB a turn. When it knows no panel is coming, a long answer takes the full width of the screen. When it can't be sure, the words keep to the space beside the monitor.
+- A frame drawn around Kiosk Satellite's weather card and picture panels (images, videos, cameras, Wikipedia), so a panel never lands on top of the words, buttons or bars. It follows where Kiosk Satellite puts the panel on any screen size. In portrait the panel takes the top half, so the frame hangs from the top edge with the banner on its bar, and the console moves to the bottom half without the status buttons and the audio monitor.
+- **Draw picture frames early**, under Display, draws that frame while the answer is still being written, instead of when the panel arrives. It needs the optional [LLM Tool Call Helper](https://github.com/MessyBobHome/llm-tool-call-helper) integration in Home Assistant. When the helper says no panel is coming, a long answer takes the full width of the screen. Without it, the words keep to the space beside the monitor in case a panel arrives.
 
 ### The screensaver
 
@@ -21,7 +21,7 @@ The first release.
 
 - Color eras from thelcars.com, Custom colors, or Follow Home Assistant.
 - Text sizes for each part of the console, each stopping where its text can't grow any further on an Echo Show 8.
-- A choice of answer font, with Antonio as the display face. You can build it with Helvetica Ultra Compressed or another font of your own if you have the rights to it (see the README).
+- A choice of font for the whole console, skin and screensaver: LCARS (Antonio, or your own if you build with one), Antonio, Atkinson Hyperlegible, and seven free condensed fonts: Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Each is sized to fill the console about as Antonio does. You can build it with Helvetica Ultra Compressed or another font of your own if you have the rights to it (see the README).
 - A banner from custom text, the room or the device name, with `{room}`, `{device}`, `{stardate}` and `{time}`. TNG and Continuous stardates, and a 12- or 24-hour clock.
 - thelcars.com's animations, with separate speeds for the skin and the screensaver, a slide-up entrance, and a frame rate setting.
 - Dimming from the light sensor, sidebar readings from Home Assistant, and renameable labels.

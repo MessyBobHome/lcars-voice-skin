@@ -30,9 +30,9 @@ final class SkinState {
     private boolean streaming;
     private boolean announcement;
     private boolean wordsHeard;
-    /** The frame for Kiosk Satellite's coming panel, from its conversation log: "wide", "card" or "". */
+    /** The frame for Kiosk Satellite's coming panel, from LLM Tool Call Helper: "wide", "card", "none" or "". */
     private String ahead = "";
-    /** Whether a coming panel is heard of ahead (the helper's entity is there, or the conversation log is followed). */
+    /** Whether a coming panel is heard of ahead: Draw picture frames early is on and the helper's entity is there. */
     private boolean early;
     /** Null for Skin default. */
     private Float background;
@@ -120,16 +120,9 @@ final class SkinState {
         return command;
     }
 
-    static final String FROM_HELPER = "LLM Tool Call Helper", FROM_LOG = "Conversation log";
-
-    /**
-     * Where Draw picture frames early hears of a coming panel: "helper" (LLM Tool Call Helper's entity), "log" (Home
-     * Assistant's conversation log) or "off".
-     */
-    synchronized String frameSource() {
-        Object value = settings.get("earlyFrames");
-        if (value == null || FROM_HELPER.equals(value)) return "helper";
-        return FROM_LOG.equals(value) ? "log" : "off";
+    /** Draw picture frames early: follows LLM Tool Call Helper's entity. On unless turned off. */
+    synchronized boolean framesEarly() {
+        return !Boolean.FALSE.equals(settings.get("framesEarly"));
     }
 
     /** LLM Tool Call Helper's entity. */

@@ -11,7 +11,11 @@ import java.util.Map;
  * Satellite delivers an entity: status, state and attributes.
  */
 public final class HelperTest {
-    static Map<String, Object> map(Object... pairs) { return ConversationTest.map(pairs); }
+    static Map<String, Object> map(Object... pairs) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) out.put((String) pairs[i], pairs[i + 1]);
+        return out;
+    }
 
     static final class Fake implements HelperWatch.Link {
         final List<String> frames = new ArrayList<>();
@@ -132,8 +136,8 @@ public final class HelperTest {
             LcarsPlugin plugin = new LcarsPlugin();
             plugin.start(host, map());
             plugin.onEvent("ks.voice.skin", map("selected", true));
-            check(host.calls.contains("subscribe ha.entity.sensor.llm_tool_call") && !host.calls.contains("ha conversations"),
-                "By default: follows sensor.llm_tool_call, not the conversation log");
+            check(host.calls.contains("subscribe ha.entity.sensor.llm_tool_call") && host.calls.stream().noneMatch(c -> c.startsWith("ha conversation")),
+                "By default: follows sensor.llm_tool_call, and never the conversation log");
             plugin.onEvent("ks.voice.state", map("state", "listening"));
             plugin.onEvent("ks.voice.text", map("command", "What does a pangolin look like?", "answer", "", "tools", Collections.emptyList(), "streaming", false));
             plugin.onEvent("ks.voice.state", map("state", "processing"));
@@ -145,10 +149,10 @@ public final class HelperTest {
             plugin.onEvent("ks.ha.entity.sensor.llm_tool_call", map("status", "missing", "state", null, "attributes", map(), "time", 0));
             page = (Map<?, ?>) JsonReader.parse(plugin.state.json());
             check(Boolean.FALSE.equals(page.get("early")), "Helper missing: the page keeps to the safe zone");
-            plugin.configure(map("earlyFrames", "LLM Tool Call Helper", "toolCallEntity", "sensor.my_tool_call"));
+            plugin.configure(map("framesEarly", true, "toolCallEntity", "sensor.my_tool_call"));
             check(host.calls.contains("unsubscribe ha.entity.sensor.llm_tool_call") && host.calls.contains("subscribe ha.entity.sensor.my_tool_call"),
                 "Another entity named: follows that one instead");
-            plugin.configure(map("earlyFrames", "Off"));
+            plugin.configure(map("framesEarly", false));
             check(host.calls.contains("unsubscribe ha.entity.sensor.my_tool_call"), "Off: lets it go");
             plugin.onEvent("ks.voice.skin", map("selected", false));
         }

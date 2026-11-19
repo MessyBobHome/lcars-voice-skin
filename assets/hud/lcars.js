@@ -200,6 +200,7 @@
     var el = $('banner');
     el.textContent = text; el.hidden = !text;
     fitBanner();
+    if (trayGeo) drawTrays();
   }
   // A long room name shrinks to fit beside the sidebar instead of running into it.
   // What you said, up top: smaller only if Kiosk Satellite's Text size makes it taller than its space.
@@ -306,6 +307,10 @@
   var LABEL_KEYS = { listening: 'labelListening', thinking: 'labelProcessing', answering: 'labelResponding', done: 'labelStandby' };
   var MONITOR_KEYS = { listening: 'monitorListening', thinking: 'monitorProcessing', answering: 'monitorResponding', done: 'monitorStandby' };
   var labelSet = {}, labelsNow = null, answerFontNow = '';
+  // The Font setting's choices other than LCARS (the console's own face), and the class that sets each.
+  var FONT_CLASS = {'Antonio': 'af-antonio', 'Atkinson Hyperlegible': 'af-atkinson', 'Oswald': 'af-oswald', 'League Gothic': 'af-league',
+    'Barlow Condensed': 'af-barlow', 'Saira Condensed': 'af-saira', 'Fjalla One': 'af-fjalla', 'Roboto Condensed': 'af-roboto',
+    'Big Shoulders Display': 'af-shoulders'};
   function typed(key) { var v = labelSet[key]; return typeof v === 'string' && v.trim() ? v.trim() : ''; }
   function label(p) { return typed(LABEL_KEYS[p]) || LABEL[p]; }
   function shortLabel(p) { return typed(LABEL_KEYS[p]) || SHORT[p]; }
@@ -391,8 +396,11 @@
     drawFrame();
     var body = $('wxBody'), main = 1, more = 1;
     setVar('--wfit', '1'); setVar('--wfit2', '1');
+    // Measured by where the last row's box ends, not by what scrolls: the letters of a tall font hang a few pixels
+    // below their rows however small they get.
     var over = function () {
-      return body.scrollHeight > body.clientHeight + 1 || Array.prototype.some.call(body.querySelectorAll('.wx-now, .wx-cond, .wx-row, .wx-fc'),
+      var last = body.lastElementChild;
+      return (last && last.offsetTop + last.offsetHeight > body.clientHeight + 1) || Array.prototype.some.call(body.querySelectorAll('.wx-now, .wx-cond, .wx-row, .wx-fc'),
         function (el) { return el.scrollWidth > body.clientWidth + 1; });
     };
     // The readings and forecast go down to three quarters of the temperature's size, then both go down together.
@@ -846,7 +854,7 @@
   var PANEL_WIDE = /image|video|camera|picture|photo|snapshot/, PANEL_CARD = /weather|forecast|financial|stock/;
   var PANEL_MAYBE = /wikipedia|web/;
   var panelWanted = '', panelNow = '', panelGeo = '', cascadeHide = [0, 0, 0], scaleNow = 1, toolsNow = null;
-  // With Draw picture frames early, the plugin follows Home Assistant's conversation log and says which frame the panel
+  // With Draw picture frames early, the plugin follows LLM Tool Call Helper's sensor and says which frame the panel
   // will need as soon as the tool's result is in, while the answer is still being written (aheadNow). The wide frame
   // wins over a card.
   //
@@ -891,6 +899,7 @@
     };
     panelGeo = [place($('pf'), Math.round(cw * 0.675) - 44, '--pb', '--pw'), place($('pfw'), Math.round(cw * 0.625) - 44, '--pbw', '--pww', cw + PF_BLEED - 12), t, r, b].join();
     drawPanelFrame();
+    prepareTrays(cw, ch);
     // The readout's columns for each width.
     stage.classList.add('narrow');
     cascadeHide[1] = fitCascade();
@@ -902,9 +911,9 @@
   }
   function placePanel() {
     var portrait = stage.classList.contains('portrait');
-    var on = !!panelWanted && !portrait, wide = on && panelWanted === 'wide';
+    var on = !!panelWanted, wide = on && panelWanted === 'wide';
     var roomy = roomyTurn && !on && canRoom();
-    var key = on ? panelWanted + panelGeo : roomy ? 'roomy' : '';
+    var key = on ? panelWanted + (portrait ? trayGeo : panelGeo) : roomy ? 'roomy' : '';
     if (key === panelNow) return;
     panelNow = key;
     stage.classList.toggle('roomy', roomy);
@@ -922,6 +931,67 @@
     drawFrame(w, $('pfwCap'), $('pfwFrame'), PF_BLEED, parseFloat(w.dataset.span));
     stage.classList.remove('pf-ready');
   }
+  // Portrait: KS puts a panel across the top, from 3% down to halfway, centered: 90% of the width, a card at most
+  // 460 wide. The frame hangs from the top edge round the largest it can be: an arm down each side, curving into a
+  // broken bar just under the halfway line, with the banner on it. The console starts below the bar.
+  var trayGeo = '';
+  function prepareTrays(cw, ch) {
+    if (!stage.classList.contains('portrait')) { trayGeo = ''; return; }
+    var B = Math.round(ch * 0.5) + 14 + 22;
+    stage.style.setProperty('--ptb', (B + 26) + 'px');
+    var size = function (el, bw) {
+      var x0 = (cw - bw) / 2;
+      el.dataset.l = Math.max(0, Math.round(x0 - 34));
+      el.dataset.r = Math.min(cw, Math.round(x0 + bw + 34));
+      el.style.height = B + 'px';
+    };
+    size($('pt'), Math.min(cw * 0.9, 460 / scaleNow));
+    size($('ptw'), cw * 0.9);
+    trayGeo = 'p' + B + ',' + cw;
+    drawTrays();
+  }
+  function drawTrays() {
+    stage.classList.add('pt-ready');
+    drawTray($('pt'), $('ptCap'), $('ptFrame'));
+    drawTray($('ptw'), $('ptwCap'), $('ptwFrame'));
+    stage.classList.remove('pt-ready');
+  }
+  function drawTray(box, title, svg) {
+    var cs = getComputedStyle(box), V = parseFloat(cs.getPropertyValue('--fv')), T = parseFloat(cs.getPropertyValue('--ft'));
+    var L = +box.dataset.l, R = +box.dataset.r, B = box.clientHeight, yb = B - T, Ro = 40, Ri = 18, gap = 5;
+    var stub = Math.round(Math.max(40, Math.min(120, (R - L) * 0.18)));
+    if (!B || R <= L) return;
+    var text = bannerNow || '';
+    title.textContent = text;
+    // A long banner shrinks so the bar keeps its pieces.
+    var room = R - L - 2 * V - Ri - stub - 48, tf = 1;
+    box.style.setProperty('--tfit', '1');
+    while (text && title.offsetWidth > room && tf > 0.4) { tf -= 0.05; box.style.setProperty('--tfit', tf.toFixed(2)); }
+    var tw = text ? title.offsetWidth : 0, tx = R - V - Ri - 12 - tw;
+    title.style.left = tx + 'px';
+    title.style.top = (yb + T * 1.1 - title.offsetHeight) + 'px';
+    var light = 'var(--text)', main = 'var(--secondary)', dark = 'var(--secondary-s)';
+    var parts = [
+      // Down the left, the outer curve and along the bar to its first break.
+      '<path fill="' + main + '" d="M' + L + ' 0 H' + (L + V) + ' V' + (yb - Ri) + ' A' + Ri + ' ' + Ri + ' 0 0 0 ' + (L + V + Ri) + ' ' + yb +
+        ' H' + (L + V + stub) + ' V' + B + ' H' + (L + Ro) + ' A' + Ro + ' ' + Ro + ' 0 0 1 ' + L + ' ' + (B - Ro) + ' Z"/>',
+      // The right arm, from the bar up to the top edge.
+      '<path fill="' + main + '" d="M' + R + ' 0 V' + (B - Ro) + ' A' + Ro + ' ' + Ro + ' 0 0 1 ' + (R - Ro) + ' ' + B + ' H' + (R - V - Ri) +
+        ' V' + yb + ' A' + Ri + ' ' + Ri + ' 0 0 0 ' + (R - V) + ' ' + (yb - Ri) + ' V0 Z"/>',
+    ];
+    // The outline round the panel's space, its top above the screen.
+    var ol = box.querySelector('.pt-in');
+    ol.style.left = (L + V + 6) + 'px'; ol.style.top = '-20px'; ol.style.width = (R - L - 2 * V - 12) + 'px'; ol.style.height = (yb - 6 + 20) + 'px';
+    // The broken bar, from the first piece to the banner (or the right arm).
+    var x = L + V + stub + gap + 2, end = (text ? tx - 12 : R - V - Ri - gap), run = end - x;
+    [[0.38, dark], [0.24, light], [0.03, dark], [0.03, light], [0.32, light]].forEach(function (seg, i) {
+      var w = i === 4 ? end - x : Math.max(4, Math.round(run * seg[0]) - gap - 2);
+      if (w > 0) parts.push('<rect fill="' + seg[1] + '" x="' + x + '" y="' + yb + '" width="' + w + '" height="' + T + '"/>');
+      x += w + gap + 2;
+    });
+    svg.setAttribute('viewBox', '0 0 ' + box.clientWidth + ' ' + B);
+    svg.innerHTML = parts.join('');
+  }
   function relayout() {
     if (mode !== 'full') return;
     layout(); drawElbows(); preparePanel(); panelNow = null; placePanel(); fit(); fitAsked(); fitBanner(); fitPills(); fitClock(); fitWeather();
@@ -932,10 +1002,10 @@
   }
   window.addEventListener('resize', relayout);
   relayout();
-  // With the narrow display face installed, type is set larger to match Antonio's presence.
+  // With the narrow display face installed, type is set larger to match Antonio's presence (the LCARS font only).
   var faceChecked = document.fonts && document.fonts.load ? document.fonts.load('20px "LCARS Display"').then(function (faces) {
     if (!faces || !faces.length) return;
-    setVar('--k', '1.2');
+    setVar('--kf', '1.2');
     relayout();
   }, function () {}) : Promise.resolve();
   // Shows the console once the display face is checked and the first state is in, after laying it out and loading
@@ -981,9 +1051,9 @@
       applySidebar(s.sidebar || {});
       var relook = applyLook(set, s.eraState);
       // Answer font, and Dim at night.
-      var af = set.answerFont === 'Antonio' ? 'af-antonio' : set.answerFont === 'Atkinson Hyperlegible' ? 'af-atkinson' : '';
+      var af = FONT_CLASS[set.answerFont] || '';
       if (af !== answerFontNow) {
-        document.documentElement.classList.remove('af-antonio', 'af-atkinson');
+        Object.keys(FONT_CLASS).forEach(function (f) { document.documentElement.classList.remove(FONT_CLASS[f]); });
         if (af) document.documentElement.classList.add(af);
         answerFontNow = af; relook = true;
       }
@@ -1070,7 +1140,7 @@
     // The turn's actions, sent by the plugin on their own ahead of the next state, so the console makes way for
     // Kiosk Satellite's panel as soon as it can. The words are refitted after the frame is painted.
     actions: function (tools) { makeWay(tools, aheadNow); },
-    // The frame Kiosk Satellite's coming panel needs, from Home Assistant's conversation log, ahead of the next state.
+    // The frame Kiosk Satellite's coming panel needs, from LLM Tool Call Helper, ahead of the next state.
     ahead: function (kind) { makeWay(null, String(kind || '')); },
     level: function (value) {
       target = Math.max(0, Math.min(1, Number(value) || 0));

@@ -93,13 +93,11 @@ public final class LcarsPlugin implements KioskPlugin {
     /** The Room light sensor in Home Assistant, so Dim below can be chosen by looking at the readings. */
     static final String ROOM_LIGHT = "room_light";
     static final String HINT = "Pick LCARS in Voice Satellite > Appearance, or LCARS console as the screensaver";
-    /** Draw picture frames early: follows Home Assistant's conversation log. Package-private for the tests. */
-    ConversationWatch watcher = new ConversationWatch(new Watching(0));
     /** Draw picture frames early, from LLM Tool Call Helper's entity. Package-private for the tests. */
     HelperWatch helper = new HelperWatch(new Watching(0));
     /** The helper's entity while followed, or empty. Guarded by this. */
     private String helperFollowed = "";
-    /** Where the turn was, to tell a new one, and the status line about the conversation log. Guarded by this. */
+    /** Where the turn was, to tell a new one, and the status line about the helper. Guarded by this. */
     private String phaseWas = "";
     private String watchNote = "";
 
@@ -115,7 +113,6 @@ public final class LcarsPlugin implements KioskPlugin {
             host.status("This Kiosk Satellite version has no voice skins", true);
             return;
         }
-        watcher = new ConversationWatch(new Watching(current));
         helper = new HelperWatch(new Watching(current));
         helperFollowed = "";
         watchNote = "";
@@ -273,7 +270,6 @@ public final class LcarsPlugin implements KioskPlugin {
             }
         }
         watch();
-        watchConversations();
         if (want) {
             // Built ahead, out of sight, so the first turn shows a page that's already loaded.
             build(drawn != null ? drawn : lastLook);
@@ -295,7 +291,7 @@ public final class LcarsPlugin implements KioskPlugin {
         String era = state.eraEntity(), weather = state.weatherEntity();
         Set<String> want = new HashSet<>(state.sidebarEntities());
         // LLM Tool Call Helper's entity, while the skin is picked and early frames come from it.
-        helperFollowed = following && "helper".equals(state.frameSource()) ? state.toolCallEntity() : "";
+        helperFollowed = following && state.framesEarly() ? state.toolCallEntity() : "";
         if (!helperFollowed.isEmpty()) want.add(helperFollowed);
         if (!era.isEmpty()) want.add(era);
         if (!weather.isEmpty()) want.add(weather);
@@ -405,7 +401,6 @@ public final class LcarsPlugin implements KioskPlugin {
         if (!alert.equals(state.alert())) publishAlert();
         askRoom();
         watch();
-        watchConversations();
         publishScreensaver();
         if (dock != state.dockTextScale()) {
             // The docked bar's height follows its text size, so it is laid out again.
@@ -423,14 +418,6 @@ public final class LcarsPlugin implements KioskPlugin {
         if (host == null) return;
         if (("ks.ha.subscription." + ROOM_KEY).equals(event)) {
             onRoom(payload);
-            return;
-        }
-        if (("ks.ha.subscription." + ConversationWatch.INDEX).equals(event)) {
-            watcher.onIndex(payload, System.currentTimeMillis());
-            return;
-        }
-        if (("ks.ha.subscription." + ConversationWatch.LOG).equals(event)) {
-            watcher.onLog(payload, System.currentTimeMillis());
             return;
         }
         if (("select." + ALERT).equals(event)) {
@@ -473,26 +460,15 @@ public final class LcarsPlugin implements KioskPlugin {
         }
     }
 
-    /** The conversation log is followed while the skin is picked and Draw picture frames early is on. */
-    private void watchConversations() {
-        if (host == null) return;
-        watcher.want(following && "log".equals(state.frameSource()));
-    }
-
-    /** Tells the watcher where the turn is: a new one once the kiosk listens, and the words once they're heard. */
+    /** Tells the helper's watcher where the turn is: a new one once the kiosk listens, and the words once heard. */
     private void heardTurn() {
         String phase = state.phase();
         if ("listening".equals(phase)) {
-            if (!"listening".equals(phaseWas)) {
-                watcher.newTurn();
-                helper.newTurn();
-            }
+            if (!"listening".equals(phaseWas)) helper.newTurn();
         } else if (!"listening".equals(phaseWas) || !phase.equals(phaseWas)) {
             String command = state.command();
             if (!command.isEmpty()) {
-                long now = System.currentTimeMillis();
-                watcher.heard(command, now);
-                helper.heard(command, now);
+                helper.heard(command, System.currentTimeMillis());
             }
         }
         phaseWas = phase;
@@ -504,7 +480,7 @@ public final class LcarsPlugin implements KioskPlugin {
     }
 
     /** The watcher's requests, carried out while this plugin session lasts. Called under the plugin's lock. */
-    private final class Watching implements ConversationWatch.Link, HelperWatch.Link {
+    private final class Watching implements HelperWatch.Link {
         private final int session;
 
         Watching(int session) {
@@ -513,30 +489,6 @@ public final class LcarsPlugin implements KioskPlugin {
 
         private boolean live() {
             return host != null && session == generation;
-        }
-
-        @Override public void subscribe(String key, Map<String, Object> message) {
-            if (!live()) return;
-            try {
-                host.haUnsubscribe(key);
-                host.haSubscribe(key, message, (ok, data, error) -> {
-                    if (ok) return;
-                    synchronized (LcarsPlugin.this) {
-                        if (live()) watcher.refused(key, String.valueOf(error));
-                    }
-                });
-            } catch (UnsupportedOperationException | IllegalArgumentException | IllegalStateException unavailable) {
-                watcher.refused(key, String.valueOf(unavailable.getMessage()));
-            }
-        }
-
-        @Override public void unsubscribe(String key) {
-            if (!live()) return;
-            try {
-                host.haUnsubscribe(key);
-            } catch (UnsupportedOperationException | IllegalArgumentException | IllegalStateException ignored) {
-                // Nothing to let go.
-            }
         }
 
         @Override public void ahead(String kind) {
@@ -765,8 +717,7 @@ public final class LcarsPlugin implements KioskPlugin {
     }
 
     private void push() {
-        String source = state.frameSource();
-        state.early(following && ("helper".equals(source) ? helper.ready() : "log".equals(source) && watcher.on()));
+        state.early(following && state.framesEarly() && helper.ready());
         HudView current = view;
         if (current != null) current.update(state.json());
     }
