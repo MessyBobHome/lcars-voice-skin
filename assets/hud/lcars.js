@@ -513,7 +513,8 @@
 
   // New numbers now and then; constantly while processing.
   var lastTick = 0;
-  var calm = false, spd = 1;
+  // spdTicked: the speed the readout's timer last started at (none until the first state).
+  var calm = false, spd = 1, spdTicked = null;
   function tickCascade(now) {
     // Animation off: the digits hold, except while processing, where they show the computer at work.
     if (calm && phase !== 'thinking') return;
@@ -835,7 +836,7 @@
     }
     if (a === areaNow) return;
     areaNow = a;
-    try { if (window.lcarsHost) window.lcarsHost.scrollArea(a); } catch (e) { /* An older plugin: no touch area. */ }
+    try { if (window.lcarsHost) window.lcarsHost.scrollArea(a); } catch (e) { /* Opened in a browser: no plugin. */ }
   }
   // Fits the words when something that sizes them changed: the words, the tags, the text size or the panel.
   function fitWords(key, answer) {
@@ -1016,7 +1017,7 @@
     revealed = true;
     stage.classList.remove('booting'); dock.classList.remove('booting');
     // The plugin brings the console on screen now. (Not from a frame callback: the view is out of sight until then.)
-    try { if (window.lcarsHost && window.lcarsHost.ready) window.lcarsHost.ready(); } catch (e) { /* An older plugin. */ }
+    try { if (window.lcarsHost) window.lcarsHost.ready(); } catch (e) { /* Opened in a browser: no plugin. */ }
   }
   Promise.all([faceChecked, firstState]).then(function () {
     relayout();
@@ -1072,7 +1073,7 @@
       calm = speed === 0 || !isFinite(speed);
       stage.classList.toggle('calm', calm);
       spd = calm ? 1 : Math.max(0.05, Math.min(3, speed / 100));
-      if (setVar('--spd', String(spd))) tickDigits();
+      if (spd !== spdTicked) { spdTicked = spd; tickDigits(); }
       var rate = Number(set.scrollSpeed == null ? 100 : set.scrollSpeed) / 100;
       scrollRate = isFinite(rate) && rate > 0 ? Math.max(0.25, Math.min(3, rate)) : 1;
       bannerSet = set; roomNow = s.room || ''; deviceNow = s.device || '';

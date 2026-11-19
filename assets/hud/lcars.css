@@ -30,7 +30,7 @@
   --primary-d: #3d4573; --secondary-d: #5e4639; --secondary-s: #b5856d; --accent-d: #6a431a; --accent-m: #b06f2c; --highlight-d: #544a67;
   /* Text size settings, as factors. */
   --t-answer: 1; --t-command: 1; --t-tags: 1; --t-banner: 1; --t-status: 1; --t-labels: 1; --t-data: 1; --t-meter: 1; --t-docked: 1; --t-clock: 1; --t-clockinfo: 1; --cfit: 1; --t-weather: 1; --wfit: 1; --wfit2: 1; --al-pulse: #cc0000; --al-text: #ff0000; --al-period: 1s;
-  --scale: 1; --fit: 1; --backdrop: 0.94; --k: var(--kf, 1); --ka: var(--k); --spd: 1; --bfit: 1; --flash: #ffffff;
+  --scale: 1; --fit: 1; --backdrop: 0.94; --k: var(--kf, 1); --ka: var(--k); --bfit: 1; --flash: #ffffff;
 }
 /* Font, for the whole console. LCARS is the console's own face (a display face built in, or Antonio); the others carry
    their own size factor (--k), and the answer its own (--ka) and spacing. */

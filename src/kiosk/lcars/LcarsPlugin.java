@@ -460,7 +460,7 @@ public final class LcarsPlugin implements KioskPlugin {
         }
     }
 
-    /** Tells the helper's watcher where the turn is: a new one once the kiosk listens, and the words once heard. */
+    /** Tells the helper where the turn is: a new one once the kiosk listens, and the words once they're heard. */
     private void heardTurn() {
         String phase = state.phase();
         if ("listening".equals(phase)) {
@@ -479,7 +479,7 @@ public final class LcarsPlugin implements KioskPlugin {
         host.status(watchNote.isEmpty() ? HINT : HINT + "\n" + watchNote, false);
     }
 
-    /** The watcher's requests, carried out while this plugin session lasts. Called under the plugin's lock. */
+    /** What the helper reports, acted on while this plugin session lasts. Called under the plugin's lock. */
     private final class Watching implements HelperWatch.Link {
         private final int session;
 
