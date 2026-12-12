@@ -1194,16 +1194,21 @@
     requestAnimationFrame(function () { setTimeout(function () { fit(); settleWords(); }, 0); });
   }
 
-  // As a screensaver, the options are the settings.
-  if (saver) {
-    var opts = saverOpts || {};
-    if (!saverOpts) params.forEach(function (v, k) { if (k !== 'mode') opts[k] = /^\d+$/.test(v) ? Number(v) : v; });
+  // As a screensaver, the options are the settings. The plugin's own screensaver view, for a font from Home
+  // Assistant, hands new ones to lcars.screensaver while it shows, so it changes in place without reloading.
+  function applySaver(opts) {
     window.lcars.update({ phase: 'done', settings: opts, room: opts.foundRoom || '', device: opts.device || '',
       eraState: opts.eraState || '', night: opts.night === true || opts.night === 'true', background: 1, userFont: opts.userFont || '',
       sidebar: { sb1: opts.sb1, sb2: opts.sb2, sb3: opts.sb3, sb4: opts.sb4, sb5: opts.sb5, sb6: opts.sb6, sb7: opts.sb7 } });
     showWeather(opts, opts);
     if (document.fonts) document.fonts.ready.then(fitWeather);
     clock();
+  }
+  if (saver) {
+    var opts = saverOpts || {};
+    if (!saverOpts) params.forEach(function (v, k) { if (k !== 'mode') opts[k] = /^\d+$/.test(v) ? Number(v) : v; });
+    applySaver(opts);
+    window.lcars.screensaver = function (next) { if (next && typeof next === 'object') applySaver(next); };
   }
 
   // Opened in a browser on its own, ?demo plays a made-up turn: see demo.js.

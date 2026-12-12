@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- The screensaver no longer flashes black when a setting or alert changes while a font from Home Assistant is in use. It now changes in place.
+
 ## 1.0.2
 
 - Settings changes and alerts now show on the screensaver straight away while a font from Home Assistant is in use. 1.0.1 didn't fix this on the device.

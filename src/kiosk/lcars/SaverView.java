@@ -22,9 +22,9 @@ import java.io.File;
 final class SaverView extends FrameLayout {
     private final WebView web;
     private final String page;
-    /** The options showing, as JSON, and how many times the page has been opened. Main thread only. */
+    /** The options showing, as JSON, and whether the page has loaded to take new ones in place. Main thread only. */
     private String options;
-    private int loads;
+    private boolean loaded;
 
     @SuppressLint("SetJavaScriptEnabled")
     SaverView(Context context, String page, HaFonts font, String options) {
@@ -50,18 +50,43 @@ final class SaverView extends FrameLayout {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return HudView.filter(request, font);
             }
+
+            @Override public void onPageFinished(WebView view, String url) {
+                if (loaded) return;
+                loaded = true;
+                // Options that came while it loaded.
+                String latest = SaverView.this.options;
+                if (latest != null && !latest.equals(opened)) send(latest);
+            }
         });
         addView(web, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        show(options);
+        if (page != null && options != null) {
+            this.options = options;
+            opened = options;
+            web.loadUrl(Uri.fromFile(new File(page)).buildUpon().encodedFragment(Uri.encode(options)).build().toString());
+        }
     }
 
-    /** Opens the page with new options, as Kiosk Satellite does when packaged ones change. Main thread. */
+    /** The options the page was opened with. Main thread only. */
+    private String opened;
+
+    /**
+     * New options: handed to the page in place, so it changes without reloading or going black. Before it has loaded,
+     * they wait for it. Main thread.
+     */
     void show(String json) {
         if (page == null || json == null || json.equals(options)) return;
         options = json;
-        // A new query each time, so the page loads afresh: a new fragment alone wouldn't reload it.
-        web.loadUrl(Uri.fromFile(new File(page)).buildUpon().encodedQuery("load=" + (++loads))
-            .encodedFragment(Uri.encode(json)).build().toString());
+        if (opened == null) {
+            opened = json;
+            web.loadUrl(Uri.fromFile(new File(page)).buildUpon().encodedFragment(Uri.encode(json)).build().toString());
+        } else if (loaded) {
+            send(json);
+        }
+    }
+
+    private void send(String json) {
+        web.evaluateJavascript("window.lcars&&lcars.screensaver&&lcars.screensaver(" + json + ")", null);
     }
 
     /** Takes no touches: they stay with Kiosk Satellite. */

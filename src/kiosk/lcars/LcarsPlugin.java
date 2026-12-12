@@ -231,18 +231,25 @@ public final class LcarsPlugin implements KioskPlugin {
     }
 
     /**
-     * Shows the screensaver as a native view with these options. It's published again for every change, as the
-     * packaged screensaver is, so Kiosk Satellite rebuilds what's on screen, even a packaged one from before the font
-     * was picked. Each view showing also opens the page again with them. False where native screensavers are missing.
+     * Shows the screensaver as a native view with these options. A view of ours on screen takes them in place, with no
+     * rebuild or flash of black. Otherwise it's published again, as the packaged screensaver is, so Kiosk Satellite
+     * rebuilds whatever is on screen, even a packaged one from before the font was picked. False where native
+     * screensavers are missing.
      */
     private boolean showSaverView(String json) {
         saverJson = json;
-        try {
-            host.publishScreensaverView(SAVER_KEY, SAVER_TITLE, new Saver());
-        } catch (UnsupportedOperationException | LinkageError olderHost) {
-            return false;
+        boolean showing;
+        synchronized (saverViews) {
+            showing = !saverViews.isEmpty();
         }
-        saverNative = true;
+        if (!saverNative || !showing) {
+            try {
+                host.publishScreensaverView(SAVER_KEY, SAVER_TITLE, new Saver());
+            } catch (UnsupportedOperationException | LinkageError olderHost) {
+                return false;
+            }
+            saverNative = true;
+        }
         synchronized (saverViews) {
             for (SaverView each : saverViews) each.post(() -> each.show(json));
         }
