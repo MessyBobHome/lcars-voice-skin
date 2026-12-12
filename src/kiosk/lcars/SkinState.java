@@ -337,11 +337,31 @@ final class SkinState {
         return out;
     }
 
+    /** What a binary sensor's on and off mean for each device class, as Home Assistant shows them. */
+    static final Map<String, String[]> BINARY_WORDS = new LinkedHashMap<>();
+    static {
+        String[][] classes = {
+            {"door", "Open", "Closed"}, {"garage_door", "Open", "Closed"}, {"opening", "Open", "Closed"},
+            {"window", "Open", "Closed"}, {"lock", "Unlocked", "Locked"}, {"motion", "Detected", "Clear"},
+            {"occupancy", "Detected", "Clear"}, {"presence", "Home", "Away"}, {"moisture", "Wet", "Dry"},
+            {"smoke", "Detected", "Clear"}, {"gas", "Detected", "Clear"}, {"carbon_monoxide", "Detected", "Clear"},
+            {"sound", "Detected", "Clear"}, {"vibration", "Detected", "Clear"}, {"tamper", "Tampering", "Clear"},
+            {"battery", "Low", "Normal"}, {"battery_charging", "Charging", "Not charging"}, {"cold", "Cold", "Normal"},
+            {"heat", "Hot", "Normal"}, {"connectivity", "Connected", "Disconnected"}, {"light", "Light", "No light"},
+            {"moving", "Moving", "Still"}, {"plug", "Plugged in", "Unplugged"}, {"power", "Power", "No power"},
+            {"problem", "Problem", "OK"}, {"running", "Running", "Stopped"}, {"safety", "Unsafe", "Safe"},
+            {"update", "Update", "Up to date"}};
+        for (String[] c : classes) BINARY_WORDS.put(c[0], new String[] {c[1], c[2]});
+    }
+
     /** A followed entity's state: kept as the text a sidebar block shows, and in parts for the Readings panel. */
     synchronized void reading(String entity, Map<?, ?> snapshot) {
         Object state = snapshot.get("state");
         Map<?, ?> a = snapshot.get("attributes") instanceof Map ? (Map<?, ?>) snapshot.get("attributes") : new LinkedHashMap<>();
         String value = state == null || "unavailable".equals(state) || "unknown".equals(state) ? "--" : String.valueOf(state);
+        // A binary sensor's on and off, in the words Home Assistant uses for its kind, such as Open and Closed.
+        String[] words = entity.startsWith("binary_sensor.") ? BINARY_WORDS.get(String.valueOf(a.get("device_class"))) : null;
+        if (words != null && ("on".equals(value) || "off".equals(value))) value = "on".equals(value) ? words[0] : words[1];
         try {
             double number = Double.parseDouble(value);
             if (!Double.isNaN(number) && !Double.isInfinite(number)) {

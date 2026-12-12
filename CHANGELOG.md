@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- Door, window, motion and other binary sensors now show words like Open, Closed, Detected and Clear, in place of on and off, in Readings and Sidebar readings.
+- Words in the Readings panel now show in capitals, like the rest of LCARS. Units stay as they are.
+- A reading that's unavailable now shows its -- in the alert colour.
+
 ## 1.1.1
 
 - A single reading in the Readings panel now shows larger, in the middle of the frame. With two or more, the panel keeps the weather-style layout.
@@ -43,7 +49,7 @@ The first release.
 - Color eras from thelcars.com, Custom colors, or Follow Home Assistant.
 - Text sizes for each part of the console, each stopping where its text can't grow any further on an Echo Show 8.
 - A choice of font for the whole console, skin and screensaver: Antonio (the default), Atkinson Hyperlegible, and seven free condensed fonts: Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Each is sized to fill the console about as Antonio does.
-- **Your own fonts from Home Assistant,** with nothing to build, through the [LCARS Fonts](https://github.com/MessyBobHome/lcars-fonts) integration: put fonts in its `lcars_fonts` folder and pick one by name in the Font picker, under **From Home Assistant**. They stay private to signed-in users and come over Kiosk Satellite's own connection to Home Assistant, so LCARS makes no network requests of its own. LCARS downloads the picked font once into its storage on the kiosk, sizes it to match, and gets it again only when it changes. Needs Kiosk Satellite 2026.12.1.
+- **Your own fonts from Home Assistant,** through the [LCARS Fonts](https://github.com/MessyBobHome/lcars-fonts) integration: put fonts in its `lcars_fonts` folder and pick one by name in the Font picker, under **From Home Assistant**. They stay private to signed-in users and come over Kiosk Satellite's own connection to Home Assistant, so LCARS makes no network requests of its own. LCARS downloads the picked font once into its storage on the kiosk, sizes it to match, and gets it again only when it changes. Needs Kiosk Satellite 2026.12.1.
 - A banner from custom text, the room or the device name, with `{room}`, `{device}`, `{stardate}` and `{time}`. TNG and Continuous stardates, and a 12- or 24-hour clock.
 - thelcars.com's animations, with separate speeds for the skin and the screensaver, a slide-up entrance, and a frame rate setting.
 - Dimming from the light sensor, sidebar readings from Home Assistant, and renameable labels.

@@ -342,6 +342,20 @@ public final class LcarsTest {
         Map<?, ?> rdBlocks = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(rdPlugin.state.json())).get("sidebar");
         assert "Power --".equals(rdBlocks.get("sb4")) : "The sidebar still gets it " + rdBlocks;
         for (Object value : rd.values()) assert value == null || value instanceof String || value instanceof Number || value instanceof Boolean : "Options must be flat: " + value;
+        // A binary sensor's on and off in its kind's words; without a known kind, or not a binary sensor, as they are.
+        SkinState words = new SkinState();
+        words.readSettings(map("screensaverPanel", "Readings", "readings", Arrays.asList(map("entity", "binary_sensor.front_door"),
+            map("entity", "binary_sensor.hall_motion"), map("entity", "binary_sensor.thing"), map("entity", "switch.kettle")),
+            "sidebar", Arrays.asList(map("block", "1 Top", "entity", "binary_sensor.front_door", "label", "Door"))));
+        words.reading("binary_sensor.front_door", map("state", "on", "attributes", map("device_class", "door")));
+        words.reading("binary_sensor.hall_motion", map("state", "off", "attributes", map("device_class", "motion")));
+        words.reading("binary_sensor.thing", map("state", "on", "attributes", map()));
+        words.reading("switch.kettle", map("state", "off", "attributes", map("device_class", "door")));
+        Map<String, Object> said = words.readingTexts();
+        assert "Open".equals(said.get("r0Value")) && "Clear".equals(said.get("r1Value")) && "on".equals(said.get("r2Value"))
+            && "off".equals(said.get("r3Value")) : said;
+        assert "Door Open".equals(words.sidebarTexts().get("sb1")) : "The sidebar gets the words too " + words.sidebarTexts();
+
         rdSet.put("screensaverPanel", "Sensor monitor");
         rdPlugin.configure(rdSet);
         assert rdHost.calls.contains("unsubscribe ha.entity.sensor.lounge_temp") && !rdHost.calls.contains("unsubscribe ha.entity.sensor.power")

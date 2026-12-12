@@ -403,7 +403,9 @@
     var html = '', rows = [];
     for (var i = 0; i < 6; i++) {
       if (o['r' + i + 'Label'] == null) continue;
-      var label = esc(o['r' + i + 'Label']), value = esc(o['r' + i + 'Value'] == null ? '--' : o['r' + i + 'Value']);
+      // Words in capitals, as everywhere else on LCARS; units as they are. No value yet, or unavailable, in red.
+      var raw = o['r' + i + 'Value'] == null ? '--' : String(o['r' + i + 'Value']);
+      var label = esc(o['r' + i + 'Label']), value = raw === '--' ? '<i class="rd-off">--</i>' : esc(raw.toUpperCase());
       var unit = esc(o['r' + i + 'Unit'] || '');
       if (!html) html = '<div class="wx-now"><div class="wx-temp rd-big">' + value + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>' +
         '<div class="wx-cond"><span class="rd-name">' + label + '</span></div>';

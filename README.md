@@ -130,7 +130,7 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 | Weather entity | | The weather to show, such as `weather.home`. |
 | Feels like, Humidity, Wind, Visibility | Humidity on | Extra weather readings. Feels like replaces the temperature. |
 | Forecast | On | The next five days. |
-| Readings | | Up to six entities, such as a temperature sensor, for the Readings panel. One reading shows large in the middle. With more, the first shows large and the rest in a list below. A label is optional; without one, the entity's name is used. They update at most once a minute. |
+| Readings | | Up to six entities, such as a temperature sensor, for the Readings panel. One reading shows large in the middle. With more, the first shows large and the rest in a list below. A label is optional; without one, the entity's name is used. Binary sensors show words like Open or Detected. They update at most once a minute. |
 
 ## Picture frames
 
