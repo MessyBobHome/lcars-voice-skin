@@ -2,6 +2,7 @@
 package kiosk.lcars;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -238,7 +239,8 @@ final class SkinState {
         if (values != null && values.get("textSizes") instanceof List) {
             for (Object row : (List<?>) values.get("textSizes")) {
                 if (!(row instanceof Map)) continue;
-                String key = TEXT_KEYS.get(String.valueOf(((Map<?, ?>) row).get("part")));
+                String part = String.valueOf(((Map<?, ?>) row).get("part"));
+                String key = TEXT_KEYS.containsKey(part) ? TEXT_KEYS.get(part) : TEXT_KEYS_BEFORE.get(part);
                 Integer size = TEXT_STEPS.get(String.valueOf(((Map<?, ?>) row).get("step")));
                 if (key != null && size != null) kept.put(key, size);
             }
@@ -279,11 +281,24 @@ final class SkinState {
     static final Map<String, String> TEXT_KEYS = new LinkedHashMap<>();
     static {
         String[][] pairs = {
+            {"Assistant: Answer", "textAnswer"}, {"Assistant: What you said (top line)", "textCommand"},
+            {"Assistant: Tags and actions", "textTags"}, {"Assistant: Docked bar", "textDocked"},
+            {"Both: Banner (top right)", "textBanner"}, {"Both: Status word (bottom right)", "textStatus"},
+            {"Both: Sidebar labels and top buttons", "textLabels"}, {"Both: Readout digits", "textData"},
+            {"Both: Meter numbers", "textMeter"}, {"Screensaver: Clock", "textClock"},
+            {"Screensaver: Date", "textClockInfo"}, {"Screensaver: Right panel", "textWeather"}};
+        for (String[] pair : pairs) TEXT_KEYS.put(pair[0], pair[1]);
+    }
+    /** Parts by the names they had in 1.2.0 to 1.2.2, so rows saved then keep working. */
+    static final Map<String, String> TEXT_KEYS_BEFORE = new HashMap<>();
+    static {
+        String[][] pairs = {
             {"Answer", "textAnswer"}, {"What you said", "textCommand"}, {"Tags and actions", "textTags"},
             {"Banner", "textBanner"}, {"Status word", "textStatus"}, {"Sidebar and buttons", "textLabels"},
             {"Readout digits", "textData"}, {"Meter numbers", "textMeter"}, {"Docked bar", "textDocked"},
-            {"Screensaver clock", "textClock"}, {"Screensaver date", "textClockInfo"}, {"Screensaver right panel", "textWeather"}};
-        for (String[] pair : pairs) TEXT_KEYS.put(pair[0], pair[1]);
+            {"Screensaver clock", "textClock"}, {"Screensaver date", "textClockInfo"},
+            {"Screensaver right panel", "textWeather"}};
+        for (String[] pair : pairs) TEXT_KEYS_BEFORE.put(pair[0], pair[1]);
     }
     /** The Text sizes list's steps, as percentages: above 100, the page reads 200 as as large as the part fits. */
     static final Map<String, Integer> TEXT_STEPS = new LinkedHashMap<>();

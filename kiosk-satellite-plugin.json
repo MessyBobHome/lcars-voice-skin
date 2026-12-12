@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
   "name": "LCARS Voice Skin",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.1",
@@ -196,27 +196,26 @@
         "title": "part",
         "subtitle": "step"
       },
-      "description": "Add a row for each part to resize; the rest stay Normal. Answer, What you said, Tags and actions, and Docked bar go on top of Kiosk Satellite's Text size.",
+      "description": "Add a row for each part to resize; the rest stay Normal. Assistant parts also follow Kiosk Satellite's own Text size.",
       "fields": [
         {
           "key": "part",
           "type": "select",
           "title": "Part",
           "options": [
-            "Answer",
-            "What you said",
-            "Tags and actions",
-            "Banner",
-            "Status word",
-            "Sidebar and buttons",
-            "Readout digits",
-            "Meter numbers",
-            "Docked bar",
-            "Screensaver clock",
-            "Screensaver date",
-            "Screensaver right panel"
-          ],
-          "description": "Answer: the reply. What you said: your words up top. Tags and actions: the small tags and the actions taken. Banner: the top right title. Status word: the big word at the bottom right. Sidebar and buttons: the labels down the left and the top buttons. Readout digits: the block of numbers. Meter numbers: the 000 to 070 scales. Docked bar: the docked view."
+            "Assistant: Answer",
+            "Assistant: What you said (top line)",
+            "Assistant: Tags and actions",
+            "Assistant: Docked bar",
+            "Both: Banner (top right)",
+            "Both: Status word (bottom right)",
+            "Both: Sidebar labels and top buttons",
+            "Both: Readout digits",
+            "Both: Meter numbers",
+            "Screensaver: Clock",
+            "Screensaver: Date",
+            "Screensaver: Right panel"
+          ]
         },
         {
           "key": "step",
@@ -230,7 +229,7 @@
             "Larger",
             "Largest"
           ],
-          "description": "Smaller and Smallest are three quarters and half size. Largest is as big as the part fits on the screen, and Larger is halfway there, so how much they grow depends on the part: the answer can double, the banner grows a little."
+          "description": "Largest is as big as that part fits on the screen, and Larger is halfway there."
         }
       ]
     },

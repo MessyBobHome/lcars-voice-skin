@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Text sizes is tidier: each part's name says whether it's on the assistant, the screensaver or both, and where, like *Both: Status word (bottom right)*. The long explanation under Part is gone, and Size has a one-line note. Rows you've already saved keep working.
+
 ## 1.2.2
 
 - Text sizes now uses steps: Smallest, Smaller, Normal, Larger and Largest. Largest is as big as that part fits on the screen, and Larger is halfway there, so every step makes a difference. Before, many parts looked the same at 150% and 200%, and some of the limits 1.2.1 listed were wrong.

@@ -303,14 +303,15 @@ public final class LcarsTest {
         // Text sizes: a list of rows, each read by the page as the key of its part, as its step's percentage. A later row
         // for a part wins; an unknown part or step, or a number left from a version before steps, is skipped.
         SkinState sized = new SkinState();
-        sized.readSettings(map("textSizes", Arrays.asList(map("part", "Docked bar", "step", "Smallest"),
+        sized.readSettings(map("textSizes", Arrays.asList(map("part", "Assistant: Docked bar", "step", "Smallest"),
             map("part", "Screensaver clock", "step", "Largest"), map("part", "Docked bar", "step", "Larger"),
             map("part", "Nothing", "step", "Larger"), map("part", "Banner", "step", "Huge"), map("part", "Answer", "size", 150),
-            map("part", "Status word", "step", "Smaller"))));
+            map("part", "Both: Status word (bottom right)", "step", "Smaller"), map("part", "Sidebar and buttons", "step", "Larger"))));
         Map<?, ?> sizedSet = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(sized.json())).get("settings");
         assert Double.valueOf(150).equals(Double.valueOf(String.valueOf(sizedSet.get("textDocked"))))
             && Double.valueOf(200).equals(Double.valueOf(String.valueOf(sizedSet.get("textClock"))))
-            && Double.valueOf(75).equals(Double.valueOf(String.valueOf(sizedSet.get("textStatus")))) : sizedSet;
+            && Double.valueOf(75).equals(Double.valueOf(String.valueOf(sizedSet.get("textStatus"))))
+            && Double.valueOf(150).equals(Double.valueOf(String.valueOf(sizedSet.get("textLabels")))) : "A part's name from before still works " + sizedSet;
         assert !sizedSet.containsKey("textSizes") && !sizedSet.containsKey("textAnswer") && !sizedSet.containsKey("textBanner")
             : "Parts without a usable row stay out " + sizedSet;
         assert Math.abs(sized.dockTextScale() - 1.5f) < 0.001f : sized.dockTextScale();
@@ -326,6 +327,8 @@ public final class LcarsTest {
         for (Object setting : (List<?>) manifest.get("settings"))
             if ("textSizes".equals(((Map<?, ?>) setting).get("key"))) steps = ((Map<?, ?>) ((List<?>) ((Map<?, ?>) setting).get("fields")).get(1)).get("options");
         assert new ArrayList<>(SkinState.TEXT_STEPS.keySet()).equals(steps) : steps;
+        for (Map.Entry<String, String> oldName : SkinState.TEXT_KEYS_BEFORE.entrySet())
+            assert !SkinState.TEXT_KEYS.containsKey(oldName.getKey()) && SkinState.TEXT_KEYS.containsValue(oldName.getValue()) : oldName;
         // Kiosk Satellite's own limits on every setting and list field (PluginManifest.kt), which the official check
         // doesn't test: a longer one stops the plugin installing.
         List<Object> fields = new ArrayList<>((List<?>) manifest.get("settings"));
