@@ -407,9 +407,11 @@
       var raw = o['r' + i + 'Value'] == null ? '--' : String(o['r' + i + 'Value']);
       var label = esc(o['r' + i + 'Label']), value = raw === '--' ? '<i class="rd-off">--</i>' : esc(raw.toUpperCase());
       var unit = esc(o['r' + i + 'Unit'] || '');
-      if (!html) html = '<div class="wx-now"><div class="wx-temp rd-big">' + value + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>' +
-        '<div class="wx-cond"><span class="rd-name">' + label + '</span></div>';
-      else rows.push('<div class="wx-row rd"><span>' + label + '</span><b>' + value + (unit ? ('%' === unit ? '' : ' ') + unit : '') + '</b></div>');
+      // Past its warning, in the alert colour.
+      var warn = o['r' + i + 'Warn'] === true || o['r' + i + 'Warn'] === 'true' ? ' rd-warn' : '';
+      if (!html) html = '<div class="wx-now' + warn + '"><div class="wx-temp rd-big">' + value + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>' +
+        '<div class="wx-cond' + warn + '"><span class="rd-name">' + label + '</span></div>';
+      else rows.push('<div class="wx-row rd' + warn + '"><span>' + label + '</span><b>' + value + (unit ? ('%' === unit ? '' : ' ') + unit : '') + '</b></div>');
     }
     $('wxBody').classList.toggle('rd-solo', !!html && !rows.length);
     if (!html) html = '<div class="wx-none">Add readings in the plugin settings</div>';

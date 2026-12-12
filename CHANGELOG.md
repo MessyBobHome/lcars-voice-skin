@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- The screensaver now changes in place with every font, not only one from Home Assistant: settings, alerts and readings update without it reloading.
+- Readings and Sidebar readings on the screensaver now update about every 10 seconds, not once a minute.
+- Readings can warn: set Warn to Above or Below and a value, and the reading shows in the alert colour past it.
+- The 12 text size sliders are now one Text sizes list: add a row for each part to resize, and the rest stay at 100%. This makes room for new settings. **Sizes you set before go back to 100% with this update:** set them again under Text sizes.
+
 ## 1.1.2
 
 - Door, window, motion and other binary sensors now show words like Open, Closed, Detected and Clear, in place of on and off, in Readings and Sidebar readings.

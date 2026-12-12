@@ -217,6 +217,8 @@ body { font-family: Antonio, "Arial Narrow", sans-serif; color: var(--accent); -
 .wx-temp.rd-big small { margin-left: 0.15em; }
 .rd-name { display: block; overflow: hidden; text-overflow: ellipsis; }
 .rd-off { font-style: normal; color: var(--alert); }
+.rd-warn .wx-temp, .wx-cond.rd-warn, .wx-row.rd-warn b { color: var(--alert); }
+.wx-row.rd-warn span { background: var(--alert); }
 .wx-body.rd-solo { justify-content: center; align-items: center; text-align: center; gap: calc(18px * var(--t-weather) * var(--wfit)); }
 .rd-solo .wx-cond { max-width: 100%; font-size: calc(44px * var(--k) * var(--t-weather) * var(--wfit)); }
 .rd-solo .wx-temp { font-size: calc(170px * var(--k) * var(--t-weather) * var(--wfit)); }

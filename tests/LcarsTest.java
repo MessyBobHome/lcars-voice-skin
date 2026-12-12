@@ -90,7 +90,7 @@ public final class LcarsTest {
         Map<String, Object> picked = new HashMap<>();
         picked.put("banner", " USS ENTERPRISE ");
         picked.put("era", "Voyager");
-        picked.put("textDocked", 150);
+        picked.put("textSizes", Arrays.asList(map("part", "Docked bar", "size", 150)));
         picked.put("frameRate", "20 fps");
         SkinState custom = new SkinState();
         custom.readSettings(picked);
@@ -279,6 +279,7 @@ public final class LcarsTest {
         assert "Warp core 3.2 kW".equals(blocks.get("sb4")) && "Outside sunny".equals(blocks.get("sb1")) : blocks;
         assert "sunny".equals(sidePlugin.state.screensaverOptions().get("wCond")) : "The weather still gets it";
         int rebuilds = sideHost.savers.size();
+        assert rebuilds > 0 : "Without native screensavers: the packaged one";
         sidePlugin.onEvent("ks.ha.entity.sensor.solar_power", map("state", "3.9", "attributes", map("unit_of_measurement", "kW")));
         assert sideHost.savers.size() == rebuilds : "A busy sensor waits a minute before the screensaver is rebuilt";
         sidePlugin.configure(map("dimBelow", 0));
@@ -298,6 +299,24 @@ public final class LcarsTest {
         Map<?, ?> namedSet = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(named.json())).get("settings");
         assert "Awaiting command".equals(namedSet.get("labelListening")) && "Atmospheric conditions".equals(namedSet.get("weatherCaption")) : namedSet;
         assert !namedSet.containsKey("labelInput") && !namedSet.containsKey("labels") : "Empty rows keep the default " + namedSet;
+
+        // Text sizes: a list of rows, each read by the page as the key of its part. A later row for a part wins.
+        SkinState sized = new SkinState();
+        sized.readSettings(map("textSizes", Arrays.asList(map("part", "Docked bar", "size", 120),
+            map("part", "Screensaver clock", "size", 140), map("part", "Docked bar", "size", 150), map("part", "Nothing", "size", 90))));
+        Map<?, ?> sizedSet = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(sized.json())).get("settings");
+        assert Double.valueOf(150).equals(Double.valueOf(String.valueOf(sizedSet.get("textDocked"))))
+            && Double.valueOf(140).equals(Double.valueOf(String.valueOf(sizedSet.get("textClock")))) : sizedSet;
+        assert !sizedSet.containsKey("textSizes") && !sizedSet.containsKey("textAnswer") : "Parts without a row stay out " + sizedSet;
+        assert Math.abs(sized.dockTextScale() - 1.5f) < 0.001f : sized.dockTextScale();
+        assert Integer.valueOf(140).equals(sized.screensaverOptions().get("textClock")) : "The screensaver gets it too";
+        // The manifest's parts are exactly the ones the plugin knows.
+        Map<?, ?> manifest = (Map<?, ?>) JsonReader.parse(new String(java.nio.file.Files.readAllBytes(
+            java.nio.file.Paths.get("kiosk-satellite-plugin.json")), java.nio.charset.StandardCharsets.UTF_8));
+        Object parts = null;
+        for (Object setting : (List<?>) manifest.get("settings"))
+            if ("textSizes".equals(((Map<?, ?>) setting).get("key"))) parts = ((Map<?, ?>) ((List<?>) ((Map<?, ?>) setting).get("fields")).get(0)).get("options");
+        assert new ArrayList<>(SkinState.TEXT_KEYS.keySet()).equals(parts) : parts;
 
         // Weather for the screensaver: the entity's state and attributes, then the forecast, as flat options.
         Host wxHost = new Host();
@@ -355,6 +374,21 @@ public final class LcarsTest {
         assert "Open".equals(said.get("r0Value")) && "Clear".equals(said.get("r1Value")) && "on".equals(said.get("r2Value"))
             && "off".equals(said.get("r3Value")) : said;
         assert "Door Open".equals(words.sidebarTexts().get("sb1")) : "The sidebar gets the words too " + words.sidebarTexts();
+
+        // Warnings: a number past its row's value, above or below, warns; words and Never don't.
+        SkinState warned = new SkinState();
+        warned.readSettings(map("screensaverPanel", "Readings", "readings", Arrays.asList(
+            map("entity", "sensor.freezer", "warn", "Above", "at", -15.0), map("entity", "sensor.fridge", "warn", "Above", "at", 5),
+            map("entity", "sensor.battery", "warn", "Below", "at", 20), map("entity", "sensor.lounge", "warn", "Never", "at", 0),
+            map("entity", "binary_sensor.door", "warn", "Above", "at", 0))));
+        warned.reading("sensor.freezer", map("state", "-12.5", "attributes", map("unit_of_measurement", "°C")));
+        warned.reading("sensor.fridge", map("state", "4", "attributes", map()));
+        warned.reading("sensor.battery", map("state", "15", "attributes", map("unit_of_measurement", "%")));
+        warned.reading("sensor.lounge", map("state", "40", "attributes", map()));
+        warned.reading("binary_sensor.door", map("state", "on", "attributes", map("device_class", "door")));
+        Map<String, Object> w = warned.readingTexts();
+        assert Boolean.TRUE.equals(w.get("r0Warn")) && !w.containsKey("r1Warn") && Boolean.TRUE.equals(w.get("r2Warn"))
+            && !w.containsKey("r3Warn") && !w.containsKey("r4Warn") : w;
 
         rdSet.put("screensaverPanel", "Sensor monitor");
         rdPlugin.configure(rdSet);

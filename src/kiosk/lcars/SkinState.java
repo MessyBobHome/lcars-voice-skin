@@ -233,6 +233,15 @@ final class SkinState {
                 }
             }
         }
+        // Text sizes arrive as a list of rows too: each sets the key the page reads for that part. A later row wins.
+        if (values != null && values.get("textSizes") instanceof List) {
+            for (Object row : (List<?>) values.get("textSizes")) {
+                if (!(row instanceof Map)) continue;
+                String key = TEXT_KEYS.get(String.valueOf(((Map<?, ?>) row).get("part")));
+                Object size = ((Map<?, ?>) row).get("size");
+                if (key != null && size instanceof Number) kept.put(key, size);
+            }
+        }
         List<String[]> rows = new ArrayList<>();
         if (values != null && values.get("sidebar") instanceof List) {
             for (Object row : (List<?>) values.get("sidebar")) {
@@ -255,12 +264,25 @@ final class SkinState {
                 Map<?, ?> r = (Map<?, ?>) row;
                 String entity = r.get("entity") instanceof String ? ((String) r.get("entity")).trim() : "";
                 String label = r.get("label") instanceof String ? ((String) r.get("label")).trim() : "";
-                if (!entity.isEmpty()) panel.add(new String[] {entity, label});
+                String warn = "Above".equals(r.get("warn")) || "Below".equals(r.get("warn")) ? (String) r.get("warn") : "";
+                String at = r.get("at") instanceof Number ? String.valueOf(((Number) r.get("at")).doubleValue()) : "";
+                if (!entity.isEmpty()) panel.add(new String[] {entity, label, warn.isEmpty() || at.isEmpty() ? "" : warn, at});
             }
         }
         settings = kept;
         sidebar = rows;
         readingRows = panel;
+    }
+
+    /** The Text sizes list's parts, and the key each one sets for the page. */
+    static final Map<String, String> TEXT_KEYS = new LinkedHashMap<>();
+    static {
+        String[][] pairs = {
+            {"Answer", "textAnswer"}, {"What you said", "textCommand"}, {"Tags and actions", "textTags"},
+            {"Banner", "textBanner"}, {"Status word", "textStatus"}, {"Sidebar and buttons", "textLabels"},
+            {"Readout digits", "textData"}, {"Meter numbers", "textMeter"}, {"Docked bar", "textDocked"},
+            {"Screensaver clock", "textClock"}, {"Screensaver date", "textClockInfo"}, {"Screensaver right panel", "textWeather"}};
+        for (String[] pair : pairs) TEXT_KEYS.put(pair[0], pair[1]);
     }
 
     /** The Renamed labels list's choices, and the key each one sets for the page. */
@@ -392,7 +414,7 @@ final class SkinState {
 
     // ── Readings, for the screensaver's right panel ──
 
-    /** The Readings rows: entity and label (or empty for the entity's name). */
+    /** The Readings rows: entity, label (or empty for the entity's name), Above, Below or empty, and the warning's value. */
     private List<String[]> readingRows = new ArrayList<>();
 
     /** The entities to follow for the Readings panel, while the right panel shows it. */
@@ -404,8 +426,9 @@ final class SkinState {
     }
 
     /**
-     * What the Readings panel shows, as flat options: r0Label, r0Value and r0Unit to r5. The label is the one typed,
-     * else the entity's name, else its ID. A value not yet heard is "--".
+     * What the Readings panel shows, as flat options: r0Label, r0Value and r0Unit to r5, and r0Warn while a number is
+     * past its row's warning. The label is the one typed, else the entity's name, else its ID. A value not yet heard is
+     * "--".
      */
     synchronized Map<String, Object> readingTexts() {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -416,6 +439,14 @@ final class SkinState {
             out.put("r" + i + "Label", cut(label));
             out.put("r" + i + "Value", parts == null ? "--" : parts[0]);
             out.put("r" + i + "Unit", parts == null ? "" : parts[1]);
+            if (!row[2].isEmpty() && parts != null) {
+                try {
+                    double value = Double.parseDouble(parts[0]), at = Double.parseDouble(row[3]);
+                    if ("Above".equals(row[2]) ? value > at : value < at) out.put("r" + i + "Warn", true);
+                } catch (NumberFormatException notANumber) {
+                    // Words never warn.
+                }
+            }
         }
         return out;
     }

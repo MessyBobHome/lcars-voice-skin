@@ -1,0 +1,23 @@
+name: Page tests
+# Runs tests/page in headless Chrome: the screensaver page's layouts at an Echo Show 8's size and in portrait.
+# Separate from the template's build.yml, which stays unchanged.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the page tests
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          google-chrome --headless=new --no-sandbox --disable-gpu --window-size=1400,1400 \
+            --virtual-time-budget=120000 --dump-dom http://127.0.0.1:8766/tests/page/ > page.html
+          sed -n 's/.*<div id="result">\([^<]*\)<\/div>.*/\1/p' page.html
+          sed -n '/<pre id="log">/,/<\/pre>/p' page.html | sed 's/<[^>]*>//g'
+          grep -q '<div id="result">PASSED' page.html

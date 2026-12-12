@@ -77,8 +77,11 @@ public final class LcarsPlugin implements KioskPlugin {
     /** The Home Assistant select for the alert level, and the screensaver's key and title in the mode picker. */
     static final String ALERT = "alert", SAVER_KEY = "console", SAVER_TITLE = "LCARS console";
     static final String[] ALERTS = {"Off", "Yellow alert", "Red alert", "Blue alert"};
-    /** Screensaver rebuilds for readings and weather are spaced at least this far apart. */
-    static final long SAVER_EVERY = 60 * 1000L;
+    /**
+     * Screensaver updates for readings and weather are spaced at least this far apart: a minute for the packaged
+     * screensaver, which Kiosk Satellite rebuilds for each, and 10 seconds for the plugin's own, which takes them in place.
+     */
+    static final long SAVER_EVERY = 60 * 1000L, SAVER_EVERY_NATIVE = 10 * 1000L;
     private long saverAt;
     private boolean saverQueued;
     private ScheduledExecutorService timer;
@@ -189,15 +192,16 @@ public final class LcarsPlugin implements KioskPlugin {
     }
 
     /**
-     * A rebuild for a setting, the room or an alert happens at once. One for a sensor reading or the weather waits until
-     * a minute after the last, so a busy sensor doesn't keep reloading the screensaver.
+     * An update for a setting, the room or an alert happens at once. One for a sensor reading or the weather waits until
+     * 10 seconds after the last on the plugin's own screensaver, or a minute on the packaged one, so a busy sensor
+     * doesn't keep redrawing or reloading it.
      */
     private void publishScreensaver(boolean now) {
         if (host == null) return;
         Map<String, Object> options = state.screensaverOptions();
         String signature = Json.write(options);
         if (signature.equals(saverPublished)) return;
-        long wait = saverAt + SAVER_EVERY - System.currentTimeMillis();
+        long wait = saverAt + (saverNative ? SAVER_EVERY_NATIVE : SAVER_EVERY) - System.currentTimeMillis();
         if (!now && wait > 0) {
             if (saverQueued) return;
             saverQueued = true;
@@ -216,8 +220,9 @@ public final class LcarsPlugin implements KioskPlugin {
             return;
         }
         try {
-            if (state.usesUserFont() && fonts.file() != null && showSaverView(signature)) {
-                // A font from Home Assistant: the page in a view of the plugin's own, which can load the font from storage.
+            if (showSaverView(signature)) {
+                // The page in a view of the plugin's own, which takes changes in place and can load a font from Home
+                // Assistant from storage. Where Kiosk Satellite has no native screensavers, the packaged one below.
                 saverPublished = signature;
             } else {
                 host.publishScreensaverAsset(SAVER_KEY, SAVER_TITLE, PAGE, options);
@@ -232,9 +237,8 @@ public final class LcarsPlugin implements KioskPlugin {
 
     /**
      * Shows the screensaver as a native view with these options. A view of ours on screen takes them in place, with no
-     * rebuild or flash of black. Otherwise it's published again, as the packaged screensaver is, so Kiosk Satellite
-     * rebuilds whatever is on screen, even a packaged one from before the font was picked. False where native
-     * screensavers are missing.
+     * rebuild or flash of black. Otherwise it's published again, so Kiosk Satellite rebuilds whatever is on screen, even
+     * a packaged one from before. False where native screensavers are missing.
      */
     private boolean showSaverView(String json) {
         saverJson = json;

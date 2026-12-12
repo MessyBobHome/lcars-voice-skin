@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
   "name": "LCARS Voice Skin",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.1",
@@ -185,148 +185,49 @@
       "description": "The font for the whole console. Antonio is close to the show's, and Atkinson Hyperlegible is the easiest to read across a room. To use your own fonts, install LCARS Fonts in Home Assistant and put them in its lcars_fonts folder: each shows here by name."
     },
     {
-      "key": "textAnswer",
-      "type": "number",
-      "title": "Answer",
-      "default": 100,
-      "min": 50,
-      "max": 200,
-      "step": 5,
-      "unit": "%",
+      "key": "textSizes",
+      "type": "list",
+      "title": "Text sizes",
       "group": "Text",
-      "description": "The answer, on top of Kiosk Satellite's Text size."
-    },
-    {
-      "key": "textCommand",
-      "type": "number",
-      "title": "What you said",
-      "default": 100,
-      "min": 50,
-      "max": 125,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "Your words, on one line up top (cut short with … when long), and the prompt before you speak, on top of Kiosk Satellite's Text size."
-    },
-    {
-      "key": "textTags",
-      "type": "number",
-      "title": "Tags and actions",
-      "default": 100,
-      "min": 50,
-      "max": 200,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The Computer tag and the actions list, on top of Kiosk Satellite's Text size. The Input tag up top stays at most its usual size."
-    },
-    {
-      "key": "textBanner",
-      "type": "number",
-      "title": "Banner",
-      "default": 100,
-      "min": 50,
-      "max": 120,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The large title at the top right. A long title shrinks to fit."
-    },
-    {
-      "key": "textStatus",
-      "type": "number",
-      "title": "Status word",
-      "default": 100,
-      "min": 50,
-      "max": 150,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "Listening, Processing and the rest, at the bottom right."
-    },
-    {
-      "key": "textLabels",
-      "type": "number",
-      "title": "Sidebar and buttons",
-      "default": 100,
-      "min": 50,
-      "max": 150,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The sidebar labels and the four status buttons."
-    },
-    {
-      "key": "textData",
-      "type": "number",
-      "title": "Readout digits",
-      "default": 100,
-      "min": 50,
-      "max": 120,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The block of flickering numbers."
-    },
-    {
-      "key": "textMeter",
-      "type": "number",
-      "title": "Meter numbers",
-      "default": 100,
-      "min": 50,
-      "max": 125,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The 000 to 070 scales and the monitor's caption."
-    },
-    {
-      "key": "textDocked",
-      "type": "number",
-      "title": "Docked bar",
-      "default": 100,
-      "min": 50,
-      "max": 200,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "Everything on the docked bar, on top of Kiosk Satellite's Text size. The bar grows to fit."
-    },
-    {
-      "key": "textClock",
-      "type": "number",
-      "title": "Screensaver clock",
-      "default": 100,
-      "min": 50,
-      "max": 150,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The screensaver's time."
-    },
-    {
-      "key": "textClockInfo",
-      "type": "number",
-      "title": "Screensaver date",
-      "default": 100,
-      "min": 50,
-      "max": 125,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The date, stardate and room under the screensaver's time. A long line shrinks to fit."
-    },
-    {
-      "key": "textWeather",
-      "type": "number",
-      "title": "Screensaver right panel",
-      "default": 100,
-      "min": 50,
-      "max": 120,
-      "step": 5,
-      "unit": "%",
-      "group": "Text",
-      "description": "The screensaver's weather or Readings panel. Past 100%, the smaller lines give up room so the large one can grow."
+      "default": [],
+      "addTitle": "Change a text size",
+      "maxItems": 12,
+      "row": {
+        "title": "part",
+        "subtitle": "size"
+      },
+      "description": "Add a row for each part to resize; the rest stay at 100%. Answer, What you said, Tags and actions, and Docked bar go on top of Kiosk Satellite's Text size. Each part stops at the largest size that fits on an Echo Show 8.",
+      "fields": [
+        {
+          "key": "part",
+          "type": "select",
+          "title": "Part",
+          "options": [
+            "Answer",
+            "What you said",
+            "Tags and actions",
+            "Banner",
+            "Status word",
+            "Sidebar and buttons",
+            "Readout digits",
+            "Meter numbers",
+            "Docked bar",
+            "Screensaver clock",
+            "Screensaver date",
+            "Screensaver right panel"
+          ]
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "title": "Size",
+          "default": 100,
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "unit": "%"
+        }
+      ]
     },
     {
       "key": "bannerSource",
@@ -422,7 +323,7 @@
         "title": "block",
         "subtitle": "label"
       },
-      "description": "The seven sidebar blocks show LCARS codes, the time, the stardate, the status and the voice level. Add a row to show a Home Assistant reading or your own text in a block instead. The screensaver updates readings at most once a minute.",
+      "description": "The seven sidebar blocks show LCARS codes, the time, the stardate, the status and the voice level. Add a row to show a Home Assistant reading or your own text in a block instead. The screensaver updates readings about every 10 seconds.",
       "fields": [
         {
           "key": "block",
@@ -691,7 +592,7 @@
         "key": "screensaverPanel",
         "equals": "Readings"
       },
-      "description": "Up to six Home Assistant entities, such as a temperature sensor, for the screensaver's right panel. The first shows large, the rest in a list below it. It updates them at most once a minute.",
+      "description": "Up to six Home Assistant entities, such as a temperature sensor, for the screensaver's right panel. One shows large in the middle; with more, the first shows large and the rest in a list below it. They update about every 10 seconds.",
       "fields": [
         {
           "key": "entity",
@@ -704,6 +605,32 @@
           "type": "string",
           "title": "Label",
           "description": "Optional. Leave empty to use the entity's name."
+        },
+        {
+          "key": "warn",
+          "type": "select",
+          "title": "Warn",
+          "options": [
+            "Never",
+            "Above",
+            "Below"
+          ],
+          "default": "Never",
+          "description": "Show the reading in the alert colour when it goes above or below a value."
+        },
+        {
+          "key": "at",
+          "type": "number",
+          "title": "Warn at",
+          "input": "field",
+          "default": 0,
+          "min": -1000000,
+          "max": 1000000,
+          "step": 0.1,
+          "visibleWhen": {
+            "key": "warn",
+            "notEquals": "Never"
+          }
         }
       ]
     }

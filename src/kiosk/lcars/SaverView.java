@@ -15,9 +15,10 @@ import android.widget.FrameLayout;
 import java.io.File;
 
 /**
- * The screensaver as a native view, while a font from Home Assistant is used: the same page Kiosk Satellite opens for the packaged
- * screensaver, with the same options in its address's fragment, but in a WebView of the plugin's own, so the page can
- * load the font from the plugin's storage. Touches pass through to Kiosk Satellite, which closes the screensaver.
+ * The screensaver as a native view: the same page Kiosk Satellite opens for the packaged screensaver, with the same
+ * options in its address's fragment, but in a WebView of the plugin's own. New options reach the page in place, and it
+ * can load a font from Home Assistant from the plugin's storage. Touches pass through to Kiosk Satellite, which closes
+ * the screensaver.
  */
 final class SaverView extends FrameLayout {
     private final WebView web;

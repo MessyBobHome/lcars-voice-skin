@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LCARS page tests</title>
+<!-- Opens the real screensaver page in a frame at an Echo Show 8's size, and in portrait, and checks its layouts.
+     Serve the repository's root over HTTP and open tests/page/. The Page tests workflow runs it in headless Chrome. -->
+<style>
+  body { background: #222; color: #eee; font: 14px monospace; margin: 12px; }
+  iframe { border: 0; display: block; margin-top: 12px; background: #000; }
+</style>
+</head>
+<body>
+<div id="result">RUNNING</div>
+<pre id="log"></pre>
+<iframe id="frame" width="1280" height="800"></iframe>
+<script>
+  var frame = document.getElementById('frame'), log = document.getElementById('log');
+  var passed = 0, failed = 0;
+  function say(text) { log.textContent += text + '\n'; }
+  function check(ok, name) { if (ok) passed++; else failed++; say((ok ? 'ok   ' : 'FAIL ') + name); }
+  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+
+  // Opens the page fresh with these options (none for the voice skin), at this size, and waits for it to settle.
+  function open(options, width, height) {
+    return new Promise(function (done) {
+      frame.width = width || 1280;
+      frame.height = height || 800;
+      frame.onload = function () {
+        var doc = frame.contentDocument;
+        (doc.fonts ? doc.fonts.ready : Promise.resolve()).then(function () { return wait(700); }).then(done);
+      };
+      var hash = options ? '#' + encodeURIComponent(JSON.stringify(options)) : '';
+      frame.src = '../../assets/hud/index.html?run=' + Math.random() + hash;
+    });
+  }
+  // Hands new options to the open screensaver in place, as the plugin's own screensaver does.
+  function update(options) { frame.contentWindow.lcars.screensaver(options); return wait(500); }
+
+  function $(id) { return frame.contentDocument.getElementById(id); }
+  function all(selector) { return Array.prototype.slice.call(frame.contentDocument.querySelectorAll(selector)); }
+  function panelOn() { return $('stage').classList.contains('wxmode'); }
+  // The right panel's contents fit: the last line ends inside it, and no line runs past its width.
+  function fits() {
+    var body = $('wxBody'), last = body.lastElementChild;
+    if (!last) return false;
+    if (last.offsetTop + last.offsetHeight > body.clientHeight + 1) return false;
+    return all('#wxBody .wx-now, #wxBody .wx-cond, #wxBody .wx-row').every(function (el) { return el.scrollWidth <= body.clientWidth + 1; });
+  }
+
+  var base = { mode: 'screensaver', era: 'Classic' };
+  function opts(extra) { var o = {}; for (var k in base) o[k] = base[k]; for (var e in extra) o[e] = extra[e]; return o; }
+  var five = opts({ screensaverPanel: 'Readings',
+    r0Label: 'Lounge temperature', r0Value: '21.4', r0Unit: '°C',
+    r1Label: 'Freezer', r1Value: '-12', r1Unit: '°C', r1Warn: true,
+    r2Label: 'Front door', r2Value: 'Open', r2Unit: '',
+    r3Label: 'Warp core output with a label far too long to fit', r3Value: '1.2', r3Unit: 'kW',
+    r4Label: 'Garage sensor', r4Value: '--', r4Unit: '' });
+  var one = opts({ screensaverPanel: 'Readings', r0Label: 'Bedroom', r0Value: '19', r0Unit: '°C' });
+  var none = opts({ screensaverPanel: 'Readings' });
+  var weather = opts({ screensaverPanel: 'Weather', weatherEntity: 'weather.home', wName: 'Home', wCond: 'partlycloudy',
+    wTemp: 78, wTempUnit: '°F', wHumidity: 29, weatherForecast: true });
+  ['rainy', 'sunny', 'cloudy', 'snowy', 'windy'].forEach(function (cond, i) {
+    weather['f' + i + 'Cond'] = cond; weather['f' + i + 'Hi'] = 70 + i; weather['f' + i + 'Lo'] = 50 + i;
+    weather['f' + i + 'Date'] = '2026-12-1' + (i + 2) + 'T12:00:00+00:00';
+  });
+  var monitor = opts({ screensaverPanel: 'Sensor monitor' });
+
+  async function run() {
+    // The voice skin, with no screensaver options.
+    await open(null);
+    var skin = frame.contentWindow.lcars;
+    check(skin && typeof skin.update === 'function', 'Voice skin: the page starts');
+    check(!skin.screensaver, 'Voice skin: no screensaver hook');
+
+    // Readings: the first large, the rest as rows, in landscape and portrait.
+    for (var size of [[1280, 800, 'landscape'], [800, 1280, 'portrait']]) {
+      await open(five, size[0], size[1]);
+      var where = 'Readings (' + size[2] + '): ';
+      check(panelOn(), where + 'the right panel shows');
+      check(/sensor readings/i.test($('wxCap').textContent), where + 'its caption');
+      check(all('#wxBody .wx-row').length === 4 && !$('wxBody').classList.contains('rd-solo'), where + 'one large, four rows');
+      check(/21\.4/.test(all('#wxBody .wx-temp')[0].textContent), where + 'the first reading large');
+      var rows = all('#wxBody .wx-row');
+      check(rows[0].classList.contains('rd-warn') && !rows[1].classList.contains('rd-warn'), where + 'only the warned row warns');
+      check(rows[1].querySelector('b').textContent === 'OPEN', where + 'words in capitals');
+      check(/kW/.test(rows[2].querySelector('b').textContent), where + 'units as they are');
+      var long = rows[2].querySelector('span');
+      // Portrait's wider panel has room for the whole label.
+      if (size[2] === 'landscape') check(long.scrollWidth > long.clientWidth, where + 'a long label is cut short');
+      check(!!rows[3].querySelector('.rd-off'), where + 'an unavailable reading is marked');
+      check(fits(), where + 'everything fits');
+    }
+
+    // One reading: larger, in the middle. None: a hint.
+    await open(one);
+    check($('wxBody').classList.contains('rd-solo') && all('#wxBody .wx-row').length === 0, 'One reading: centred, with no rows');
+    check(fits(), 'One reading: fits');
+    await open(none);
+    check(!!$('wxBody').querySelector('.wx-none'), 'No readings: says to add some');
+
+    // The weather, with its forecast, in landscape and portrait.
+    for (var wsize of [[1280, 800, 'landscape'], [800, 1280, 'portrait']]) {
+      await open(weather, wsize[0], wsize[1]);
+      var wwhere = 'Weather (' + wsize[2] + '): ';
+      check(panelOn() && /78/.test(all('#wxBody .wx-temp')[0].textContent), wwhere + 'the temperature');
+      check(all('#wxBody .wx-day').length === 5, wwhere + 'five days of forecast');
+      check(!$('wxBody').classList.contains('rd-solo'), wwhere + 'not the single-reading layout');
+      check(fits(), wwhere + 'everything fits');
+    }
+
+    // The sensor monitor: no panel, its usual caption.
+    await open(monitor);
+    check(!panelOn() && /long range sensors/i.test($('scopeLbl').textContent), 'Sensor monitor: the sweep and its caption');
+
+    // New options in place: the same page changes without reloading.
+    await open(one);
+    frame.contentWindow.stillHere = true;
+    await update(five);
+    check(frame.contentWindow.stillHere === true && all('#wxBody .wx-row').length === 4, 'In place: one reading becomes five, same page');
+    await update(weather);
+    check(frame.contentWindow.stillHere === true && all('#wxBody .wx-day').length === 5 && !$('wxBody').classList.contains('rd-solo'),
+      'In place: Readings becomes the weather');
+    await update(monitor);
+    check(!panelOn(), 'In place: the weather becomes the sensor monitor');
+    await update(opts({ screensaverPanel: 'Readings', r0Label: 'Bedroom', r0Value: '19', r0Unit: '°C', alert: 'Red alert' }));
+    check(!!frame.contentDocument.querySelector('.alerting'), 'In place: an alert shows');
+  }
+
+  run().catch(function (error) { failed++; say('FAIL the tests stopped: ' + (error && error.stack || error)); }).then(function () {
+    var result = failed ? 'FAILED ' + failed + ' of ' + (passed + failed) : 'PASSED ' + passed;
+    document.getElementById('result').textContent = result;
+    document.title = result;
+  });
+</script>
+</body>
+</html>

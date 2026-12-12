@@ -422,25 +422,29 @@ public final class FontTest {
             && "Alpha Condensed.otf".equals(host.choice("ha:Alpha Condensed.otf").get("detail")), "Labelled by name, detailed by file");
         check(ha.count("lcars_fonts/read") == 0, "Nothing downloaded for Antonio");
 
+        // Every font uses the plugin's own screensaver: Antonio's is up already.
+        check(host.count("saver-view") >= 1 && host.count("saver ") == 0, "Antonio: the plugin's own screensaver, not the packaged one");
+        long firstViews = host.count("saver-view");
         plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2"));
         waitFor(() -> host.status().endsWith("Custom font: beta from Home Assistant"), "beta in use");
         check(host.statuses.stream().anyMatch(st -> st.endsWith("Custom font: looking in Home Assistant. Antonio until it's here")), "Looking first");
-        waitFor(() -> host.count("saver-view") == 1, "the screensaver's native view");
+        waitFor(() -> host.count("saver-view") > firstViews && stamp(beta).equals(plugin.state.screensaverOptions().get("userFont")), "the screensaver with the font");
+        long withFont = host.count("saver-view");
         check(plugin.state.json().contains("\"userFont\":\"" + stamp(beta) + "\""), "The page is told of it: " + plugin.state.json());
         check(plugin.state.screensaverOptions().get("userFont").equals(stamp(beta)), "And the screensaver");
 
         plugin.onEvent("settings.button", LcarsTest.map("id", "findFont", "run", "b1"));
         waitFor(() -> host.result("b1 success"), "Look again's outcome");
         check(host.result("b1 success Using beta from Home Assistant"), "Look again says what's in use: " + host.results);
-        check(host.count("saver-view") == 1, "An unchanged font changes nothing");
+        check(host.count("saver-view") == withFont, "An unchanged font changes nothing");
 
-        int assets = (int) host.count("saver ");
         plugin.configure(LcarsTest.map("answerFont", "Oswald"));
-        check(host.count("saver ") == assets + 1 && plugin.state.json().contains("\"userFont\":\"\""), "A built-in font: the packaged screensaver again");
+        check(host.count("saver-view") == withFont + 1 && host.count("saver ") == 0 && plugin.state.json().contains("\"userFont\":\"\""),
+            "A built-in font: the plugin's own screensaver still, without the font");
         check(host.status().indexOf("Custom font") < 0, "And no note");
         long reads = ha.count("lcars_fonts/read");
         plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2"));
-        check(plugin.state.json().contains(stamp(beta)) && host.count("saver-view") == 2, "Back to it: at once, from the copy kept");
+        check(plugin.state.json().contains(stamp(beta)) && host.count("saver-view") == withFont + 2, "Back to it: at once, from the copy kept");
         waitFor(() -> host.status().endsWith("Custom font: beta from Home Assistant"), "the look after picking it");
         check(ha.count("lcars_fonts/read") == reads, "And not downloaded again");
 
@@ -456,6 +460,13 @@ public final class FontTest {
         long settled = host.count("saver-view");
         plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2", "clockFormat", "12-hour", "alert", "Red alert"));
         check(host.count("saver-view") == settled, "Nothing changed: not published again");
+        // A sensor reading waits until 10 seconds after the last update, not a minute, and isn't sent at once.
+        check(LcarsPlugin.SAVER_EVERY_NATIVE == 10000L, "Readings every 10 seconds on the plugin's own screensaver");
+        plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2", "clockFormat", "12-hour", "alert", "Red alert",
+            "sidebar", Arrays.asList(LcarsTest.map("block", "4 Code", "entity", "sensor.power", "label", "Power"))));
+        long beforeReading = host.count("saver-view");
+        plugin.onEvent("ks.ha.entity.sensor.power", LcarsTest.map("state", "3.2", "attributes", LcarsTest.map()));
+        check(host.count("saver-view") == beforeReading, "A busy sensor waits a moment before the screensaver updates");
 
         // Custom: the first font.
         plugin.configure(LcarsTest.map("answerFont", "Custom"));
@@ -475,11 +486,11 @@ public final class FontTest {
         ha.reachable = true;
 
         // Taken away.
-        long packaged = host.count("saver ");
+        long shown = host.count("saver-view");
         ha.files.clear();
         plugin.onEvent("settings.page", LcarsTest.map("open", true));
         waitFor(() -> plugin.state.json().contains("\"userFont\":\"\""), "the font let go of");
-        waitFor(() -> host.count("saver ") == packaged + 1, "the packaged screensaver once it's gone");
+        waitFor(() -> host.count("saver-view") > shown && "".equals(plugin.state.screensaverOptions().get("userFont")), "the screensaver without it once it's gone");
         check(host.status().contains("Custom font: put a font in the lcars_fonts folder of your Home Assistant config. Antonio until then"),
             "The plugin page says where fonts go: " + host.status());
         check(host.status().endsWith("Left out: photo.otf (not a font)"), "And what was left out: " + host.status());
