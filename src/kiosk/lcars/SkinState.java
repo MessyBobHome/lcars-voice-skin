@@ -233,13 +233,14 @@ final class SkinState {
                 }
             }
         }
-        // Text sizes arrive as a list of rows too: each sets the key the page reads for that part. A later row wins.
+        // Text sizes arrive as a list of rows too: each sets the key the page reads for that part, as the percentage of
+        // its step. The page spreads Larger and Largest over that part's own range. A later row wins.
         if (values != null && values.get("textSizes") instanceof List) {
             for (Object row : (List<?>) values.get("textSizes")) {
                 if (!(row instanceof Map)) continue;
                 String key = TEXT_KEYS.get(String.valueOf(((Map<?, ?>) row).get("part")));
-                Object size = ((Map<?, ?>) row).get("size");
-                if (key != null && size instanceof Number) kept.put(key, size);
+                Integer size = TEXT_STEPS.get(String.valueOf(((Map<?, ?>) row).get("step")));
+                if (key != null && size != null) kept.put(key, size);
             }
         }
         List<String[]> rows = new ArrayList<>();
@@ -283,6 +284,12 @@ final class SkinState {
             {"Readout digits", "textData"}, {"Meter numbers", "textMeter"}, {"Docked bar", "textDocked"},
             {"Screensaver clock", "textClock"}, {"Screensaver date", "textClockInfo"}, {"Screensaver right panel", "textWeather"}};
         for (String[] pair : pairs) TEXT_KEYS.put(pair[0], pair[1]);
+    }
+    /** The Text sizes list's steps, as percentages: above 100, the page reads 200 as as large as the part fits. */
+    static final Map<String, Integer> TEXT_STEPS = new LinkedHashMap<>();
+    static {
+        TEXT_STEPS.put("Smallest", 50); TEXT_STEPS.put("Smaller", 75); TEXT_STEPS.put("Normal", 100);
+        TEXT_STEPS.put("Larger", 150); TEXT_STEPS.put("Largest", 200);
     }
 
     /** The Renamed labels list's choices, and the key each one sets for the page. */

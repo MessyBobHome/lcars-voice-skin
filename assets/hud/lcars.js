@@ -241,8 +241,8 @@
   var TEXT = { textAnswer: 'answer', textCommand: 'command', textTags: 'tags', textBanner: 'banner', textStatus: 'status',
     textLabels: 'labels', textData: 'data', textMeter: 'meter', textDocked: 'docked',
     textClock: 'clock', textClockInfo: 'clockinfo', textWeather: 'weather' };
-  // Each size's top: as large as it grows on an Echo Show 8 before it would run into its neighbours. The settings'
-  // sliders stop there too; this keeps a value saved before they did in bounds.
+  // Each size's top: as large as it grows on an Echo Show 8 before it would run into its neighbours. Text sizes'
+  // Larger and Largest arrive as 150 and 200, and are spread over each part's own range: 200 is its top.
   var TEXT_MAX = { textCommand: 1.25, textBanner: 1.2, textStatus: 1.5, textLabels: 1.5, textData: 1.2, textMeter: 1.25,
     textClock: 1.5, textClockInfo: 1.25, textWeather: 1.2 };
   var lastLook = '';
@@ -287,7 +287,8 @@
     var sizes = {};
     Object.keys(TEXT).forEach(function (k) {
       var v = Number(set[k]);
-      sizes[TEXT[k]] = isFinite(v) && v > 0 ? Math.max(0.5, Math.min(TEXT_MAX[k] || 2, v / 100)) : 1;
+      var top = TEXT_MAX[k] || 2, f = v / 100;
+      sizes[TEXT[k]] = !isFinite(v) || v <= 0 ? 1 : f <= 1 ? Math.max(0.5, f) : Math.min(top, 1 + (f - 1) * (top - 1));
     });
     var look = JSON.stringify([colors, sizes]);
     if (look === lastLook) return false;

@@ -84,24 +84,24 @@ All settings are in **Settings > Plugin Manager > LCARS Voice Skin**, and change
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Font | Antonio | The font for the whole console. **Antonio** is closest to the show's, and **Atkinson Hyperlegible** is the easiest to read from across a room. The others are Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Your own fonts are listed under **From Home Assistant**: see [Custom fonts](#custom-fonts). |
-| Text sizes | 100% | Add a row for each part to resize. Each part stops at the largest size that fits, so some grow only a little, and portrait has room for more than landscape: see below. |
+| Text sizes | Normal | Add a row for each part to resize, and pick Smallest, Smaller, Normal, Larger or Largest. Smaller and Smallest are three quarters and half size. Largest is as big as that part fits on the screen, and Larger is halfway there. |
 
 Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satellite's own **Text size**.
 
-| Part | What it sizes | Largest, landscape | Largest, portrait |
-| --- | --- | --- | --- |
-| Answer | The reply | 200% | 150% |
-| What you said | Your words on the top line, and the prompt before you speak | 125% | 125% |
-| Tags and actions | The COMPUTER and INPUT tags, and the list of actions taken | Tags only get smaller; actions 200% | 200% |
-| Banner | The title at the top right | Barely grows | 120% |
-| Status word | The big word at the bottom right | 150% | 150% |
-| Sidebar and buttons | The labels down the left and the four buttons at the top | 150% | 150% |
-| Readout digits | The block of numbers at the top | 120% | 120% |
-| Meter numbers | The 000 to 070 scales and the caption above them | 125% | 125% |
-| Docked bar | Everything on the docked bar | 200% | 200% |
-| Screensaver clock | The screensaver's time | Already as large as fits | 150% |
-| Screensaver date | The date, and the stardate and room under it | The date is already as large as fits; the line under it 125% | 125% |
-| Screensaver right panel | The weather or Readings panel | 120% | 120% |
+| Part | What it sizes | Largest |
+| --- | --- | --- |
+| Answer | The reply | 2× (about 1.5× in portrait) |
+| What you said | Your words on the top line, and the prompt before you speak | 1.25× |
+| Tags and actions | The COMPUTER and INPUT tags, and the list of actions taken | Actions 2×. The tags grow only in portrait |
+| Banner | The title at the top right | 1.2× |
+| Status word | The big word at the bottom right | 1.5× |
+| Sidebar and buttons | The labels down the left and the four buttons at the top | 1.5× |
+| Readout digits | The block of numbers at the top | 1.2× |
+| Meter numbers | The 000 to 070 scales and the caption above them | 1.25× |
+| Docked bar | Everything on the docked bar | 2× |
+| Screensaver clock | The screensaver's time | About 1.5×, a 12-hour clock about 1.2× |
+| Screensaver date | The date, and the stardate and room under it | 1.25× |
+| Screensaver right panel | The weather or Readings panel | 1.2× |
 
 ### Display
 

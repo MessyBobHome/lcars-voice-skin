@@ -2,7 +2,9 @@
 
 ## 1.2.1
 
-- Text sizes now says what each part sizes and how far it grows, in landscape and portrait. Each part stops at the largest size that fits, so some grow only a little. In landscape the screensaver's clock is already as large as fits; in portrait it grows to 150%.
+- Text sizes now uses steps: Smallest, Smaller, Normal, Larger and Largest. Largest is as big as that part fits on the screen, and Larger is halfway there, so every step makes a difference. Before, many parts looked the same at 150% and 200%.
+- Open a row and Part says what each part resizes, like *Status word: the big word at the bottom right*. The README lists how big each one gets.
+- **Sizes you set in 1.2.0 go back to Normal with this update:** set them again under Text sizes.
 
 ## 1.2.0
 

@@ -90,7 +90,7 @@ public final class LcarsTest {
         Map<String, Object> picked = new HashMap<>();
         picked.put("banner", " USS ENTERPRISE ");
         picked.put("era", "Voyager");
-        picked.put("textSizes", Arrays.asList(map("part", "Docked bar", "size", 150)));
+        picked.put("textSizes", Arrays.asList(map("part", "Docked bar", "step", "Larger")));
         picked.put("frameRate", "20 fps");
         SkinState custom = new SkinState();
         custom.readSettings(picked);
@@ -300,16 +300,21 @@ public final class LcarsTest {
         assert "Awaiting command".equals(namedSet.get("labelListening")) && "Atmospheric conditions".equals(namedSet.get("weatherCaption")) : namedSet;
         assert !namedSet.containsKey("labelInput") && !namedSet.containsKey("labels") : "Empty rows keep the default " + namedSet;
 
-        // Text sizes: a list of rows, each read by the page as the key of its part. A later row for a part wins.
+        // Text sizes: a list of rows, each read by the page as the key of its part, as its step's percentage. A later row
+        // for a part wins; an unknown part or step, or a number left from a version before steps, is skipped.
         SkinState sized = new SkinState();
-        sized.readSettings(map("textSizes", Arrays.asList(map("part", "Docked bar", "size", 120),
-            map("part", "Screensaver clock", "size", 140), map("part", "Docked bar", "size", 150), map("part", "Nothing", "size", 90))));
+        sized.readSettings(map("textSizes", Arrays.asList(map("part", "Docked bar", "step", "Smallest"),
+            map("part", "Screensaver clock", "step", "Largest"), map("part", "Docked bar", "step", "Larger"),
+            map("part", "Nothing", "step", "Larger"), map("part", "Banner", "step", "Huge"), map("part", "Answer", "size", 150),
+            map("part", "Status word", "step", "Smaller"))));
         Map<?, ?> sizedSet = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(sized.json())).get("settings");
         assert Double.valueOf(150).equals(Double.valueOf(String.valueOf(sizedSet.get("textDocked"))))
-            && Double.valueOf(140).equals(Double.valueOf(String.valueOf(sizedSet.get("textClock")))) : sizedSet;
-        assert !sizedSet.containsKey("textSizes") && !sizedSet.containsKey("textAnswer") : "Parts without a row stay out " + sizedSet;
+            && Double.valueOf(200).equals(Double.valueOf(String.valueOf(sizedSet.get("textClock"))))
+            && Double.valueOf(75).equals(Double.valueOf(String.valueOf(sizedSet.get("textStatus")))) : sizedSet;
+        assert !sizedSet.containsKey("textSizes") && !sizedSet.containsKey("textAnswer") && !sizedSet.containsKey("textBanner")
+            : "Parts without a usable row stay out " + sizedSet;
         assert Math.abs(sized.dockTextScale() - 1.5f) < 0.001f : sized.dockTextScale();
-        assert Integer.valueOf(140).equals(sized.screensaverOptions().get("textClock")) : "The screensaver gets it too";
+        assert Integer.valueOf(200).equals(sized.screensaverOptions().get("textClock")) : "The screensaver gets it too";
         // The manifest's parts are exactly the ones the plugin knows.
         Map<?, ?> manifest = (Map<?, ?>) JsonReader.parse(new String(java.nio.file.Files.readAllBytes(
             java.nio.file.Paths.get("kiosk-satellite-plugin.json")), java.nio.charset.StandardCharsets.UTF_8));
@@ -317,6 +322,10 @@ public final class LcarsTest {
         for (Object setting : (List<?>) manifest.get("settings"))
             if ("textSizes".equals(((Map<?, ?>) setting).get("key"))) parts = ((Map<?, ?>) ((List<?>) ((Map<?, ?>) setting).get("fields")).get(0)).get("options");
         assert new ArrayList<>(SkinState.TEXT_KEYS.keySet()).equals(parts) : parts;
+        Object steps = null;
+        for (Object setting : (List<?>) manifest.get("settings"))
+            if ("textSizes".equals(((Map<?, ?>) setting).get("key"))) steps = ((Map<?, ?>) ((List<?>) ((Map<?, ?>) setting).get("fields")).get(1)).get("options");
+        assert new ArrayList<>(SkinState.TEXT_STEPS.keySet()).equals(steps) : steps;
         // Kiosk Satellite's own limits on every setting and list field (PluginManifest.kt), which the official check
         // doesn't test: a longer one stops the plugin installing.
         List<Object> fields = new ArrayList<>((List<?>) manifest.get("settings"));
