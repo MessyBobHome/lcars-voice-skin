@@ -248,8 +248,19 @@ final class SkinState {
                 rows.add(new String[] {key, entity, label});
             }
         }
+        List<String[]> panel = new ArrayList<>();
+        if (values != null && values.get("readings") instanceof List) {
+            for (Object row : (List<?>) values.get("readings")) {
+                if (!(row instanceof Map) || panel.size() >= 6) continue;
+                Map<?, ?> r = (Map<?, ?>) row;
+                String entity = r.get("entity") instanceof String ? ((String) r.get("entity")).trim() : "";
+                String label = r.get("label") instanceof String ? ((String) r.get("label")).trim() : "";
+                if (!entity.isEmpty()) panel.add(new String[] {entity, label});
+            }
+        }
         settings = kept;
         sidebar = rows;
+        readingRows = panel;
     }
 
     /** The Renamed labels list's choices, and the key each one sets for the page. */
@@ -261,7 +272,8 @@ final class SkinState {
             {"Yellow alert banner", "labelYellowAlert"}, {"Red alert banner", "labelRedAlert"},
             {"Blue alert banner", "labelBlueAlert"}, {"Monitor: listening", "monitorListening"},
             {"Monitor: processing", "monitorProcessing"}, {"Monitor: responding", "monitorResponding"},
-            {"Monitor: standing by", "monitorStandby"}, {"Weather caption", "weatherCaption"}};
+            {"Monitor: standing by", "monitorStandby"}, {"Weather caption", "weatherCaption"},
+            {"Readings caption", "readingsCaption"}};
         for (String[] pair : pairs) LABEL_KEYS.put(pair[0], pair[1]);
     }
 
@@ -310,6 +322,8 @@ final class SkinState {
     private List<String[]> sidebar = new ArrayList<>();
     /** The latest value of each followed entity, as shown: the state, rounded if a number, and its unit. */
     private final Map<String, String> readings = new LinkedHashMap<>();
+    /** The same, in parts for the Readings panel: the value, the unit and the entity's name. */
+    private final Map<String, String[]> readingParts = new LinkedHashMap<>();
 
     static final Map<String, String> BLOCK_KEYS = new LinkedHashMap<>();
     static {
@@ -323,7 +337,7 @@ final class SkinState {
         return out;
     }
 
-    /** A followed entity's state: kept as the text a sidebar block shows. */
+    /** A followed entity's state: kept as the text a sidebar block shows, and in parts for the Readings panel. */
     synchronized void reading(String entity, Map<?, ?> snapshot) {
         Object state = snapshot.get("state");
         Map<?, ?> a = snapshot.get("attributes") instanceof Map ? (Map<?, ?>) snapshot.get("attributes") : new LinkedHashMap<>();
@@ -338,13 +352,52 @@ final class SkinState {
             value = value.replace('_', ' ');
         }
         Object unit = a.get("unit_of_measurement");
-        if (unit instanceof String && !((String) unit).isEmpty() && !"--".equals(value)) value += ("%".equals(unit) ? "" : " ") + unit;
+        String shown = value.length() > 40 ? value.substring(0, 40) : value;
+        String units = unit instanceof String && !"--".equals(value) ? cut((String) unit) : "";
+        Object name = a.get("friendly_name");
+        readingParts.put(entity, new String[] {shown, units, name instanceof String ? cut(((String) name).trim()) : ""});
+        if (!units.isEmpty()) value += ("%".equals(units) ? "" : " ") + units;
         readings.put(entity, value.length() > 40 ? value.substring(0, 40) : value);
+    }
+
+    private static String cut(String text) {
+        return text.length() > 40 ? text.substring(0, 40) : text;
     }
 
     /** Forgets readings of entities no longer followed. */
     synchronized void keepReadings(Set<String> entities) {
         readings.keySet().retainAll(entities);
+        readingParts.keySet().retainAll(entities);
+    }
+
+    // ── Readings, for the screensaver's right panel ──
+
+    /** The Readings rows: entity and label (or empty for the entity's name). */
+    private List<String[]> readingRows = new ArrayList<>();
+
+    /** The entities to follow for the Readings panel, while the right panel shows it. */
+    synchronized Set<String> readingEntities() {
+        Set<String> out = new LinkedHashSet<>();
+        if (!"Readings".equals(settings.get("screensaverPanel"))) return out;
+        for (String[] row : readingRows) out.add(row[0]);
+        return out;
+    }
+
+    /**
+     * What the Readings panel shows, as flat options: r0Label, r0Value and r0Unit to r5. The label is the one typed,
+     * else the entity's name, else its ID. A value not yet heard is "--".
+     */
+    synchronized Map<String, Object> readingTexts() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (!"Readings".equals(settings.get("screensaverPanel"))) return out;
+        for (int i = 0; i < readingRows.size(); i++) {
+            String[] row = readingRows.get(i), parts = readingParts.get(row[0]);
+            String label = !row[1].isEmpty() ? row[1] : parts != null && !parts[2].isEmpty() ? parts[2] : row[0];
+            out.put("r" + i + "Label", cut(label));
+            out.put("r" + i + "Value", parts == null ? "--" : parts[0]);
+            out.put("r" + i + "Unit", parts == null ? "" : parts[1]);
+        }
+        return out;
     }
 
     /** What each changed sidebar block shows: its label, then its entity's value. Blocks without a row aren't listed. */
@@ -372,6 +425,7 @@ final class SkinState {
         out.put("night", night());
         out.putAll(weather);
         out.putAll(sidebarTexts());
+        out.putAll(readingTexts());
         return out;
     }
 

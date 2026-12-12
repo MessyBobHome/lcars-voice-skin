@@ -357,9 +357,10 @@
   function on(v, dflt) { return v == null ? dflt : v === true || v === 'true'; }
   var wxNow = '';
   function showWeather(o, set) {
-    var weatherOn = saver && set.screensaverPanel === 'Weather';
+    var weatherOn = saver && (set.screensaverPanel === 'Weather' || set.screensaverPanel === 'Readings');
     stage.classList.toggle('wxmode', weatherOn);
     if (!weatherOn) return;
+    if (set.screensaverPanel === 'Readings') return showReadings(o);
     setText($('wxCap'), typed('weatherCaption') || (o.wName ? String(o.wName) + ' conditions' : 'Environmental conditions'));
     var html;
     if (!o.wCond && num(o.wTemp) == null) {
@@ -393,6 +394,25 @@
     if (html !== wxNow) { wxNow = html; $('wxBody').innerHTML = html; }
     fitWeather();
   }
+  // Readings from the user's own entities, in the weather's frame: the first large, like the temperature, and the
+  // rest as rows. Long labels end in an ellipsis rather than shrink everything.
+  function showReadings(o) {
+    setText($('wxCap'), typed('readingsCaption') || 'Sensor readings');
+    var html = '', rows = [];
+    for (var i = 0; i < 6; i++) {
+      if (o['r' + i + 'Label'] == null) continue;
+      var label = esc(o['r' + i + 'Label']), value = esc(o['r' + i + 'Value'] == null ? '--' : o['r' + i + 'Value']);
+      var unit = esc(o['r' + i + 'Unit'] || '');
+      if (!html) html = '<div class="wx-now"><div class="wx-temp rd-big">' + value + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>' +
+        '<div class="wx-cond"><span class="rd-name">' + label + '</span></div>';
+      else rows.push('<div class="wx-row rd"><span>' + label + '</span><b>' + value + (unit ? ('%' === unit ? '' : ' ') + unit : '') + '</b></div>');
+    }
+    if (!html) html = '<div class="wx-none">Add readings in the plugin settings</div>';
+    else if (rows.length) html += '<div class="wx-rows">' + rows.join('') + '</div>';
+    if (html !== wxNow) { wxNow = html; $('wxBody').innerHTML = html; }
+    fitWeather();
+  }
+
   // The weather at its chosen size. If it runs past the panel, the readings and forecast make room first, so turning
   // on another reading doesn't shrink the temperature and conditions until it must.
   function fitWeather() {

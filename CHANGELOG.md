@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- New Readings choice for the screensaver's right panel: up to six Home Assistant entities, such as a temperature sensor. The first shows large, the rest in a list below it. Its caption can be renamed in Renamed labels.
+
 ## 1.0.3
 
 - The screensaver no longer flashes black when a setting or alert changes while a font from Home Assistant is in use. It now changes in place.

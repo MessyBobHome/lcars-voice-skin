@@ -318,6 +318,36 @@ public final class LcarsTest {
         wxPlugin.configure(map("screensaverPanel", "Sensor monitor", "dimBelow", 0));
         assert wxHost.calls.contains("unsubscribe ha.entity.weather.home") && !wxPlugin.state.screensaverOptions().containsKey("wCond") : wxHost.calls;
 
+        // Readings for the screensaver: the entities followed while the right panel shows them, as flat options in
+        // order, labelled as typed or by the entity's name. An entity also in the sidebar is subscribed once.
+        Host rdHost = new Host();
+        rdHost.voiceState.put("skinSelected", false);
+        LcarsPlugin rdPlugin = new LcarsPlugin();
+        Map<String, Object> rdSet = map("screensaverPanel", "Readings", "dimBelow", 0,
+            "readings", Arrays.asList(map("entity", "sensor.lounge_temp", "label", ""),
+                map("entity", "sensor.power", "label", "Warp core"), map("entity", " ", "label", "Empty")),
+            "sidebar", Arrays.asList(map("block", "4 Code", "entity", "sensor.power", "label", "Power")));
+        rdPlugin.start(rdHost, rdSet);
+        assert rdHost.calls.contains("subscribe ha.entity.sensor.lounge_temp") : rdHost.calls;
+        assert rdHost.calls.stream().filter(c -> c.equals("subscribe ha.entity.sensor.power")).count() == 1 : rdHost.calls;
+        Map<String, Object> rd = rdPlugin.state.screensaverOptions();
+        assert "sensor.lounge_temp".equals(rd.get("r0Label")) && "--".equals(rd.get("r0Value")) && "Warp core".equals(rd.get("r1Label"))
+            && !rd.containsKey("r2Label") : "Not heard yet, and a row without an entity is skipped " + rd;
+        rdPlugin.onEvent("ks.ha.entity.sensor.lounge_temp", map("state", "21.43", "attributes",
+            map("unit_of_measurement", "°C", "friendly_name", "Lounge temperature")));
+        rdPlugin.onEvent("ks.ha.entity.sensor.power", map("state", "unavailable", "attributes", map("unit_of_measurement", "kW")));
+        rd = rdPlugin.state.screensaverOptions();
+        assert "Lounge temperature".equals(rd.get("r0Label")) && "21.4".equals(rd.get("r0Value")) && "°C".equals(rd.get("r0Unit")) : rd;
+        assert "--".equals(rd.get("r1Value")) && "".equals(rd.get("r1Unit")) : "Unavailable shows -- without a unit " + rd;
+        Map<?, ?> rdBlocks = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(rdPlugin.state.json())).get("sidebar");
+        assert "Power --".equals(rdBlocks.get("sb4")) : "The sidebar still gets it " + rdBlocks;
+        for (Object value : rd.values()) assert value == null || value instanceof String || value instanceof Number || value instanceof Boolean : "Options must be flat: " + value;
+        rdSet.put("screensaverPanel", "Sensor monitor");
+        rdPlugin.configure(rdSet);
+        assert rdHost.calls.contains("unsubscribe ha.entity.sensor.lounge_temp") && !rdHost.calls.contains("unsubscribe ha.entity.sensor.power")
+            && !rdPlugin.state.screensaverOptions().containsKey("r0Label") : "Another panel: only the sidebar's entity stays " + rdHost.calls;
+        rdPlugin.stop();
+
         // Entrance: the full screen skin slides up from the bottom unless set to fade.
         Host slideHost = new Host();
         LcarsPlugin slidePlugin = new LcarsPlugin();

@@ -86,7 +86,7 @@ public final class LcarsPlugin implements KioskPlugin {
     private String saverPublished;
     /** The era entity followed, or empty. Guarded by this. */
     private String eraFollowed = "";
-    /** Every Home Assistant entity followed (era, weather, sidebar readings), each subscribed once. Guarded by this. */
+    /** Every Home Assistant entity followed (era, weather, sidebar readings, the Readings panel), each subscribed once. Guarded by this. */
     private final Set<String> entitiesFollowed = new HashSet<>();
     /** Whether the light sensor is followed, for Dim below. Guarded by this. */
     private boolean lightFollowed;
@@ -348,7 +348,7 @@ public final class LcarsPlugin implements KioskPlugin {
     }
 
     /**
-     * Follows what the settings ask for: the Home Assistant entities (era, weather and sidebar readings) and the light
+     * Follows what the settings ask for: the Home Assistant entities (era, weather, sidebar readings and the Readings panel) and the light
      * sensor for Dim below. The skin and the screensaver both use them, so this runs whichever is picked.
      */
     private void watch() {
@@ -357,6 +357,7 @@ public final class LcarsPlugin implements KioskPlugin {
         // two of them name the same entity. The subscription brings the current state first, then each change.
         String era = state.eraEntity(), weather = state.weatherEntity();
         Set<String> want = new HashSet<>(state.sidebarEntities());
+        want.addAll(state.readingEntities());
         // LLM Tool Call Helper's entity, while the skin is picked and early frames come from it.
         helperFollowed = following && state.framesEarly() ? state.toolCallEntity() : "";
         if (!helperFollowed.isEmpty()) want.add(helperFollowed);
@@ -816,7 +817,7 @@ public final class LcarsPlugin implements KioskPlugin {
         refresh();
     }
 
-    /** A followed entity changed: the era, the weather or a sidebar reading, or more than one of them. */
+    /** A followed entity changed: the era, the weather, a sidebar reading or a Readings panel entity, or more than one. */
     private void onEntity(String entity, Map<String, Object> payload) {
         if (!entitiesFollowed.contains(entity)) return;
         if (entity.equals(helperFollowed)) {
@@ -824,7 +825,8 @@ public final class LcarsPlugin implements KioskPlugin {
             helper.onState(payload, System.currentTimeMillis());
             if (helper.ready() != was) push();
             // Only the helper's entity: nothing else to do.
-            if (!entity.equals(eraFollowed) && !entity.equals(weatherFollowed) && !state.sidebarEntities().contains(entity)) return;
+            if (!entity.equals(eraFollowed) && !entity.equals(weatherFollowed) && !state.sidebarEntities().contains(entity)
+                && !state.readingEntities().contains(entity)) return;
         }
         boolean now = false;
         if (entity.equals(eraFollowed)) {

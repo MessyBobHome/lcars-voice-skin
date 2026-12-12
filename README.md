@@ -9,7 +9,7 @@ A voice skin and screensaver for [Kiosk Satellite](https://kiosksatellite.com) t
 ## Features
 
 - **Voice skin:** when you talk to your assistant, the screen becomes an LCARS console showing what you said and the answer, with meters that follow the voice and status buttons that light up as it listens, thinks and answers. Long answers scroll as they're spoken. Use it full screen, or as a slim bar docked at the bottom.
-- **Screensaver:** the same console with a clock, the date and the stardate, plus a sensor sweep or the weather from Home Assistant.
+- **Screensaver:** the same console with a clock, the date and the stardate, plus a sensor sweep, the weather, or readings from your own Home Assistant entities.
 - **Alerts:** yellow, red and blue alerts, which Home Assistant automations can turn on.
 - **Colors:** palettes from six Star Trek eras, your own colors, or an era chosen by Home Assistant.
 - **Picture frames:** Kiosk Satellite's weather, stock, image and video panels get an LCARS frame, and the text moves out of their way.
@@ -24,7 +24,7 @@ Made for the Echo Show 8 (1280×800) and works on other Kiosk Satellite devices 
 ## Requirements
 
 - Kiosk Satellite 2026.12.1 or newer
-- Home Assistant, connected to Kiosk Satellite. LCARS reads the room name, the weather and the sidebar readings from it.
+- Home Assistant, connected to Kiosk Satellite. LCARS reads the room name, the weather and the readings you pick from it.
 - Optional: [LCARS Fonts](https://github.com/MessyBobHome/lcars-fonts) in Home Assistant, to use your own fonts. See [Custom fonts](#custom-fonts).
 
 ## Installation
@@ -126,10 +126,11 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Right panel | Sensor monitor | The sensor sweep, or the weather. |
+| Right panel | Sensor monitor | The sensor sweep, the weather, or Readings. |
 | Weather entity | | The weather to show, such as `weather.home`. |
 | Feels like, Humidity, Wind, Visibility | Humidity on | Extra weather readings. Feels like replaces the temperature. |
 | Forecast | On | The next five days. |
+| Readings | | Up to six entities, such as a temperature sensor, for the Readings panel. The first shows large, the rest in a list below. A label is optional; without one, the entity's name is used. They update at most once a minute. |
 
 ## Picture frames
 

@@ -211,7 +211,11 @@ body { font-family: Antonio, "Arial Narrow", sans-serif; color: var(--accent); -
 .wx-rows { display: flex; flex-direction: column; gap: calc(6px * var(--t-weather) * var(--wfit2)); }
 .wx-row { display: flex; align-items: center; gap: calc(12px * var(--t-weather) * var(--wfit2)); font-size: calc(24px * var(--k) * var(--t-weather) * var(--wfit2)); line-height: 1; white-space: nowrap; }
 .wx-row span { flex: none; min-width: 6.2em; padding: 0.22em 0.7em 0.18em 0.5em; border-radius: 0 100vmax 100vmax 0; background: var(--primary); color: #000; font-weight: 700; font-size: 0.78em; text-transform: uppercase; text-align: right; }
-.wx-row:nth-child(2) span { background: var(--secondary); } .wx-row:nth-child(3) span { background: var(--aux); }
+.wx-row:nth-child(3n+2) span { background: var(--secondary); } .wx-row:nth-child(3n+3) span { background: var(--aux); }
+.wx-row.rd span { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.wx-row.rd b { flex: none; text-transform: none; }
+.wx-temp.rd-big small { margin-left: 0.15em; }
+.rd-name { display: block; overflow: hidden; text-overflow: ellipsis; }
 .wx-row b { font-weight: 400; color: var(--text); text-transform: uppercase; }
 .wx-fc { display: flex; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: calc(10px * var(--t-weather) * var(--wfit2)); border-top: 5px solid var(--secondary); }
 .wx-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: calc(22px * var(--k) * var(--t-weather) * var(--wfit2)); line-height: 1; white-space: nowrap; }

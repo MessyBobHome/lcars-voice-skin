@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
   "name": "LCARS Voice Skin",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.1",
@@ -491,7 +491,7 @@
       "group": "Labels",
       "default": [],
       "addTitle": "Rename a label",
-      "maxItems": 14,
+      "maxItems": 15,
       "row": {
         "title": "text",
         "subtitle": "which"
@@ -516,7 +516,8 @@
             "Monitor: processing",
             "Monitor: responding",
             "Monitor: standing by",
-            "Weather caption"
+            "Weather caption",
+            "Readings caption"
           ]
         },
         {
@@ -595,11 +596,12 @@
       "title": "Right panel",
       "options": [
         "Sensor monitor",
-        "Weather"
+        "Weather",
+        "Readings"
       ],
       "default": "Sensor monitor",
       "group": "Screensaver",
-      "description": "The screensaver's right side: the sensor sweep, or the weather from a Home Assistant weather entity."
+      "description": "The screensaver's right side: the sensor sweep, the weather from a Home Assistant weather entity, or readings from your own entities."
     },
     {
       "key": "weatherEntity",
@@ -672,6 +674,38 @@
         "equals": "Weather"
       },
       "description": "Show visibility, when reported."
+    },
+    {
+      "key": "readings",
+      "type": "list",
+      "title": "Readings",
+      "group": "Screensaver",
+      "default": [],
+      "addTitle": "Add a reading",
+      "maxItems": 6,
+      "row": {
+        "title": "entity",
+        "subtitle": "label"
+      },
+      "visibleWhen": {
+        "key": "screensaverPanel",
+        "equals": "Readings"
+      },
+      "description": "Up to six Home Assistant entities, such as a temperature sensor, for the screensaver's right panel. The first shows large, the rest in a list below it. It updates them at most once a minute.",
+      "fields": [
+        {
+          "key": "entity",
+          "type": "entity",
+          "title": "Entity",
+          "required": true
+        },
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Label",
+          "description": "Optional. Leave empty to use the entity's name."
+        }
+      ]
     }
   ],
   "buttons": [
