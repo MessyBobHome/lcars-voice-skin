@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Settings changes and alerts now show on the screensaver straight away while a font from Home Assistant is in use. 1.0.1 didn't fix this on the device.
+
 ## 1.0.1
 
 - Settings changes now show on the screensaver while a font from Home Assistant is in use. Before, it kept the settings it opened with until it was started again.

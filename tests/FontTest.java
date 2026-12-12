@@ -444,6 +444,19 @@ public final class FontTest {
         waitFor(() -> host.status().endsWith("Custom font: beta from Home Assistant"), "the look after picking it");
         check(ha.count("lcars_fonts/read") == reads, "And not downloaded again");
 
+        // Settings and alerts while it's in use reach the screensaver: its native view is published again with them.
+        long views = host.count("saver-view");
+        plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2", "clockFormat", "12-hour"));
+        check(host.count("saver-view") == views + 1 && "12-hour".equals(plugin.state.screensaverOptions().get("clockFormat")),
+            "A setting changed with the font in use: the screensaver again, with it");
+        plugin.onEvent("select.alert", LcarsTest.map("option", "Red alert"));
+        check(host.count("saver-view") == views + 2 && "Red alert".equals(plugin.state.screensaverOptions().get("alert")),
+            "An alert from Home Assistant with the font in use: the screensaver again, on alert");
+        plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2", "clockFormat", "12-hour", "alert", "Red alert"));
+        long settled = host.count("saver-view");
+        plugin.configure(LcarsTest.map("answerFont", "ha:beta.woff2", "clockFormat", "12-hour", "alert", "Red alert"));
+        check(host.count("saver-view") == settled, "Nothing changed: not published again");
+
         // Custom: the first font.
         plugin.configure(LcarsTest.map("answerFont", "Custom"));
         waitFor(() -> plugin.state.json().contains(stamp(alpha)), "Alpha Condensed in use");

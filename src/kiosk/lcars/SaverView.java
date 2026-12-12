@@ -22,8 +22,9 @@ import java.io.File;
 final class SaverView extends FrameLayout {
     private final WebView web;
     private final String page;
-    /** The options showing, as JSON. Main thread only. */
+    /** The options showing, as JSON, and how many times the page has been opened. Main thread only. */
     private String options;
+    private int loads;
 
     @SuppressLint("SetJavaScriptEnabled")
     SaverView(Context context, String page, HaFonts font, String options) {
@@ -58,7 +59,9 @@ final class SaverView extends FrameLayout {
     void show(String json) {
         if (page == null || json == null || json.equals(options)) return;
         options = json;
-        web.loadUrl(Uri.fromFile(new File(page)).buildUpon().encodedFragment(Uri.encode(json)).build().toString());
+        // A new query each time, so the page loads afresh: a new fragment alone wouldn't reload it.
+        web.loadUrl(Uri.fromFile(new File(page)).buildUpon().encodedQuery("load=" + (++loads))
+            .encodedFragment(Uri.encode(json)).build().toString());
     }
 
     /** Takes no touches: they stay with Kiosk Satellite. */
