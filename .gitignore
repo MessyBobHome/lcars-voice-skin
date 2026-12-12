@@ -11,5 +11,6 @@ __pycache__/
 benchmarks/
 
 AGENTS.md
-# Licensed display fonts stay out of the public repo; local builds still package them.
+# Font files kept for testing stay out of the repository.
 assets/hud/fonts/lcars.*
+assets/hud/fonts/user-font

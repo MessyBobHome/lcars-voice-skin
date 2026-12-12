@@ -19,7 +19,7 @@ public final class LcarsTest {
         return out;
     }
 
-    static final class Host implements PluginHost {
+    static class Host implements PluginHost {
         final List<String> calls = Collections.synchronizedList(new ArrayList<>());
         final Map<String, Object> voiceState = map("skinSelected", true, "overlay", "hidden");
         public void showWindow(String title, String message, String button) {}

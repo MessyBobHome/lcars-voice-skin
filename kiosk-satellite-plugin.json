@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.10.45",
+  "minAppVersion": "2026.12.1",
   "entryClass": "kiosk.lcars.LcarsPlugin",
   "description": "A voice skin and screensaver that turns your kiosk into an LCARS console from Star Trek. Customize the animations, and choose colors from several Star Trek eras or pick your own. The screensaver can show the weather and forecast from Home Assistant, and yellow, red and blue alerts can be triggered by Home Assistant automations.",
   "author": "MessyBob",
@@ -176,23 +176,13 @@
     },
     {
       "key": "answerFont",
-      "type": "select",
+      "type": "string",
       "title": "Font",
-      "options": [
-        "LCARS",
-        "Antonio",
-        "Atkinson Hyperlegible",
-        "Oswald",
-        "League Gothic",
-        "Barlow Condensed",
-        "Saira Condensed",
-        "Fjalla One",
-        "Roboto Condensed",
-        "Big Shoulders Display"
-      ],
-      "default": "LCARS",
+      "default": "Antonio",
       "group": "Text",
-      "description": "The font for the whole console. LCARS is the console's own face, Antonio unless you built the plugin with your own. Atkinson Hyperlegible is the easiest to read across a room. The rest are free condensed fonts."
+      "choices": "plugin",
+      "emptyText": "Refresh to list the fonts.",
+      "description": "The font for the whole console. Antonio is close to the show's, and Atkinson Hyperlegible is the easiest to read across a room. To use your own fonts, install LCARS Fonts in Home Assistant and put them in its lcars_fonts folder: each shows here by name."
     },
     {
       "key": "textAnswer",
@@ -682,6 +672,29 @@
         "equals": "Weather"
       },
       "description": "Show visibility, when reported."
+    }
+  ],
+  "buttons": [
+    {
+      "id": "findFont",
+      "title": "Custom font",
+      "label": "Look again",
+      "group": "Text",
+      "description": "Your fonts come from the lcars_fonts folder of your Home Assistant config, through the LCARS Fonts integration. Look again to get a font you just added or changed. Antonio shows until the font is here.",
+      "visibleWhen": {
+        "key": "answerFont",
+        "notEquals": [
+          "Antonio",
+          "Atkinson Hyperlegible",
+          "Oswald",
+          "League Gothic",
+          "Barlow Condensed",
+          "Saira Condensed",
+          "Fjalla One",
+          "Roboto Condensed",
+          "Big Shoulders Display"
+        ]
+      }
     }
   ]
 }

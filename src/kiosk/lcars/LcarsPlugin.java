@@ -4,13 +4,17 @@ package kiosk.lcars;
 import android.content.Context;
 import android.view.MotionEvent;
 import android.view.View;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -100,6 +104,25 @@ public final class LcarsPlugin implements KioskPlugin {
     /** Where the turn was, to tell a new one, and the status line about the helper. Guarded by this. */
     private String phaseWas = "";
     private String watchNote = "";
+    /** The Font setting's built-in choices, in the order the picker lists them. */
+    static final String[] FONTS = {"Antonio", "Atkinson Hyperlegible", "Oswald", "League Gothic", "Barlow Condensed",
+        "Saira Condensed", "Fjalla One", "Roboto Condensed", "Big Shoulders Display"};
+    static final String FONT_KEY = "answerFont", FONT_BUTTON = "findFont";
+    /** What to do for fonts of your own, as the plugin page says it. */
+    static final String FONT_TIP = "install LCARS Fonts in Home Assistant, then put your fonts in the " + HaFonts.FOLDER
+        + " folder of its config";
+    /** Fonts from Home Assistant, through the LCARS Fonts integration, the picked one kept in the plugin's storage.
+     *  Set at start; package-private for the tests. */
+    volatile HaFonts fonts = new HaFonts(null, (message, callback) -> { }, (task, delay) -> { });
+    /** Spaces out the pieces of a font being downloaded. */
+    private ScheduledExecutorService fontWork;
+    /** A Refresh or Look again run waiting on the look underway, and what the last look found. Guarded by this. */
+    private String fontRun;
+    private HaFonts.Result fontResult;
+    /** The screensaver as a native view while a font from Home Assistant is used: whether it is, its options and its views. */
+    private boolean saverNative;
+    private volatile String saverJson;
+    private final Set<SaverView> saverViews = Collections.synchronizedSet(new HashSet<>());
 
     @Override
     public synchronized void start(PluginHost host, Map<String, Object> settings) {
@@ -117,8 +140,20 @@ public final class LcarsPlugin implements KioskPlugin {
         helperFollowed = "";
         watchNote = "";
         phaseWas = "";
+        File storage = null;
+        try {
+            storage = new File(host.dataDirectory());
+        } catch (RuntimeException | LinkageError noStorage) {
+            host.log("No plugin storage, so no Custom font: " + noStorage.getMessage());
+        }
+        fonts = new HaFonts(storage, host::haCall, this::later);
+        fontResult = null;
+        fontRun = null;
+        state.userFont(fonts.stampFor(state.font()));
         showStatus();
         saverPublished = null;
+        saverNative = false;
+        if (HaFonts.custom(state.font())) lookForFont(current, null);
         publishAlert();
         watch();
         roomAsked = null;
@@ -181,12 +216,38 @@ public final class LcarsPlugin implements KioskPlugin {
             return;
         }
         try {
-            host.publishScreensaverAsset(SAVER_KEY, SAVER_TITLE, PAGE, options);
-            saverPublished = signature;
+            if (state.usesUserFont() && fonts.file() != null && showSaverView(signature)) {
+                // A font from Home Assistant: the page in a view of the plugin's own, which can load the font from storage.
+                saverPublished = signature;
+            } else {
+                host.publishScreensaverAsset(SAVER_KEY, SAVER_TITLE, PAGE, options);
+                saverNative = false;
+                saverPublished = signature;
+            }
             saverAt = System.currentTimeMillis();
         } catch (UnsupportedOperationException | IllegalArgumentException | IllegalStateException unavailable) {
             host.log("Screensaver unavailable: " + unavailable.getMessage());
         }
+    }
+
+    /**
+     * Shows the screensaver as a native view with these options: published once, then each view showing opens the
+     * page again with them, as Kiosk Satellite does for packaged ones. False where native screensavers are missing.
+     */
+    private boolean showSaverView(String json) {
+        saverJson = json;
+        if (!saverNative) {
+            try {
+                host.publishScreensaverView(SAVER_KEY, SAVER_TITLE, new Saver());
+            } catch (UnsupportedOperationException | LinkageError olderHost) {
+                return false;
+            }
+            saverNative = true;
+        }
+        synchronized (saverViews) {
+            for (SaverView each : saverViews) each.post(() -> each.show(json));
+        }
+        return true;
     }
 
     /** Pushes to the skin and the screensaver. */
@@ -396,9 +457,16 @@ public final class LcarsPlugin implements KioskPlugin {
     @Override
     public synchronized void configure(Map<String, Object> settings) {
         float dock = state.dockTextScale();
-        String alert = state.alert();
+        String alert = state.alert(), fontWas = state.font();
         state.readSettings(settings);
         if (!alert.equals(state.alert())) publishAlert();
+        if (!fontWas.equals(state.font())) {
+            // A font from Home Assistant just picked: the copy kept, if it's that one, at once, then a look for changes.
+            fontResult = null;
+            state.userFont(fonts.stampFor(state.font()));
+            showStatus();
+            if (HaFonts.custom(state.font())) lookForFont(generation, null);
+        }
         askRoom();
         watch();
         publishScreensaver();
@@ -430,6 +498,18 @@ public final class LcarsPlugin implements KioskPlugin {
         }
         if ("ks.device.light".equals(event)) {
             onLux(payload.get("lux"));
+            return;
+        }
+        // Home Assistant's fonts are listed again whenever the settings page opens, on the Font picker's Refresh and on
+        // the Custom font row's Look again, and the picked one is downloaded if it changed.
+        if ("settings.page".equals(event)) {
+            if (Boolean.TRUE.equals(payload.get("open"))) lookForFont(generation, null);
+            return;
+        }
+        if ("settings.choices".equals(event) || "settings.button".equals(event)) {
+            Object key = payload.get("settings.button".equals(event) ? "id" : "key"), run = payload.get("run");
+            if (!FONT_KEY.equals(key) && !FONT_BUTTON.equals(key)) return;
+            lookForFont(generation, run instanceof String ? (String) run : null);
             return;
         }
         switch (state.onEvent(event, payload)) {
@@ -476,7 +556,158 @@ public final class LcarsPlugin implements KioskPlugin {
 
     private void showStatus() {
         if (host == null) return;
-        host.status(watchNote.isEmpty() ? HINT : HINT + "\n" + watchNote, false);
+        StringBuilder text = new StringBuilder(HINT);
+        if (!watchNote.isEmpty()) text.append('\n').append(watchNote);
+        String fontNote = fontNote();
+        if (!fontNote.isEmpty()) text.append('\n').append(fontNote);
+        host.status(text.toString(), false);
+    }
+
+    /** What the plugin page says of the font from Home Assistant while one is picked. */
+    private String fontNote() {
+        if (!HaFonts.custom(state.font())) return "";
+        if (state.usesUserFont()) return "Custom font: " + fonts.name() + " from Home Assistant";
+        if (fontResult == null) return "Custom font: looking in Home Assistant. Antonio until it's here";
+        switch (fontResult) {
+            case MISSING: return "Custom font: install LCARS Fonts in Home Assistant to use your own fonts. Antonio until then";
+            case NOT_ADDED: return "Custom font: add LCARS Fonts in Home Assistant under Settings > Devices & services. Antonio until then";
+            case NONE: return "Custom font: put a font in the " + HaFonts.FOLDER + " folder of your Home Assistant config. Antonio until then" + leftOut();
+            case GONE: return "Custom font: the picked font is gone from " + HaFonts.FOLDER + ". Antonio until you pick another";
+            case BAD: return "Custom font: " + fonts.badName() + " isn't a font LCARS can use. Antonio until you pick another";
+            case UNREACHABLE: return "Custom font: couldn't reach Home Assistant to get it. Antonio until it can";
+            default: return "Custom font: " + FONT_TIP + ". Antonio until then";
+        }
+    }
+
+    /** The files LCARS Fonts left out, for saying why a font doesn't show. */
+    private String leftOut() {
+        List<String> skipped = fonts.skipped();
+        if (skipped.isEmpty()) return "";
+        StringBuilder text = new StringBuilder(". Left out: ");
+        for (int i = 0; i < skipped.size() && i < 3; i++) text.append(i == 0 ? "" : ", ").append(skipped.get(i));
+        if (skipped.size() > 3) text.append(" and ").append(skipped.size() - 3).append(" more");
+        return text.toString();
+    }
+
+    /**
+     * Lists Home Assistant's fonts for the picker, and while one of them is picked, downloads it if it's new or
+     * changed. A look already underway answers a Refresh or Look again run too.
+     */
+    private void lookForFont(int current, String run) {
+        if (host == null || current != generation) return;
+        if (run != null) {
+            fontRun = run;
+            report(run, "running", "Looking in Home Assistant's " + HaFonts.FOLDER + " folder");
+        }
+        HaFonts looking = fonts;
+        looking.look(state.font(), result -> fontLooked(current, looking, result));
+    }
+
+    /** Runs a step of a font download a little later, on a thread of the plugin's own. */
+    private synchronized void later(Runnable task, long delayMs) {
+        if (host == null) return;
+        if (fontWork == null) fontWork = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread thread = new Thread(r, "lcars-font");
+            thread.setDaemon(true);
+            return thread;
+        });
+        try {
+            fontWork.schedule(task, delayMs, TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException stopping) {
+            // The plugin is stopping: the download ends with it.
+        }
+    }
+
+    /** What the look found: the picker, the page, the screensaver and the plugin page follow it. */
+    private synchronized void fontLooked(int current, HaFonts looked, HaFonts.Result result) {
+        if (current != generation || host == null || looked != fonts) return;
+        boolean custom = HaFonts.custom(state.font());
+        // A look made while a built-in font was picked says nothing of the font picked since, which a look of its own
+        // follows.
+        if (!custom || result != HaFonts.Result.LISTED) fontResult = result;
+        boolean changed = state.userFont(looked.stampFor(state.font()));
+        if (result != HaFonts.Result.UNREACHABLE) publishFontChoices();
+        showStatus();
+        if (changed) {
+            push();
+            publishScreensaver();
+        }
+        // The run ends last, so the picker and the page already show what it found.
+        String run = fontRun;
+        fontRun = null;
+        if (run != null) reportLook(run, result, custom);
+    }
+
+    /** How a Refresh or Look again run went. */
+    private void reportLook(String run, HaFonts.Result result, boolean custom) {
+        int count = fonts.listed().size();
+        String found = count == 1 ? "1 font" : count + " fonts";
+        switch (result) {
+            case NEW: report(run, "success", "Found " + fonts.name() + " in Home Assistant"); return;
+            case READY: report(run, "success", "Using " + fonts.name() + " from Home Assistant"); return;
+            case LISTED: report(run, "success", count == 0
+                ? "No fonts in Home Assistant's " + HaFonts.FOLDER + " folder yet" + leftOut()
+                : "Found " + found + " in Home Assistant, listed under From Home Assistant"); return;
+            case NONE: report(run, "error", "No fonts in Home Assistant's " + HaFonts.FOLDER + " folder yet" + leftOut()); return;
+            case GONE: report(run, "error", "The picked font is gone from " + HaFonts.FOLDER + ", so LCARS is on Antonio"); return;
+            case BAD: report(run, "error", fonts.badName() + " isn't a font LCARS can use"); return;
+            default: break;
+        }
+        // Without the integration, only a picked font from Home Assistant is an error.
+        String outcome = custom ? "error" : "success";
+        switch (result) {
+            case MISSING: report(run, outcome, "LCARS Fonts isn't installed in Home Assistant. Install it from HACS to add your own fonts"); return;
+            case NOT_ADDED: report(run, outcome, "LCARS Fonts is installed but not added. Add it in Home Assistant under Settings > Devices & services"); return;
+            default: report(run, outcome, custom && fonts.file() != null
+                ? "Couldn't reach Home Assistant, so the font stays as it was" : "Couldn't reach Home Assistant to look for fonts");
+        }
+    }
+
+    /**
+     * The Font picker: the built-in fonts, then Home Assistant's by name. Custom, the first of them, is listed while
+     * it's picked, or alone with what to do while there are none.
+     */
+    private void publishFontChoices() {
+        if (host == null) return;
+        List<Map<String, Object>> choices = new ArrayList<>();
+        for (String each : FONTS) choices.add(fontChoice(each, each, "Built in", null));
+        List<HaFonts.Listed> listed = fonts.listed();
+        String group = "From Home Assistant";
+        boolean none = listed.isEmpty() || fontResult == HaFonts.Result.MISSING || fontResult == HaFonts.Result.NOT_ADDED;
+        if (none) {
+            String detail = fontResult == HaFonts.Result.MISSING ? "Install LCARS Fonts in Home Assistant to add your own fonts"
+                : fontResult == HaFonts.Result.NOT_ADDED ? "Add LCARS Fonts in Home Assistant under Settings > Devices & services"
+                : "Put fonts in the " + HaFonts.FOLDER + " folder of your Home Assistant config";
+            choices.add(fontChoice(HaFonts.CHOICE, HaFonts.CHOICE, group, detail));
+        } else {
+            if (HaFonts.CHOICE.equals(state.font())) {
+                choices.add(fontChoice(HaFonts.CHOICE, HaFonts.CHOICE, group, "Uses " + listed.get(0).name + ", the first font in " + HaFonts.FOLDER));
+            }
+            for (HaFonts.Listed each : listed) choices.add(fontChoice(each.choice(), each.name, group, each.file));
+        }
+        try {
+            host.setSettingChoices(FONT_KEY, choices);
+        } catch (UnsupportedOperationException | IllegalArgumentException | IllegalStateException | LinkageError unavailable) {
+            host.log("Font choices unavailable: " + unavailable.getMessage());
+        }
+    }
+
+    private static Map<String, Object> fontChoice(String id, String label, String group, String detail) {
+        Map<String, Object> choice = new LinkedHashMap<>();
+        choice.put("id", id);
+        choice.put("label", label.length() > 80 ? label.substring(0, 79) + "\u2026" : label);
+        choice.put("group", group);
+        if (detail != null) choice.put("detail", detail);
+        return choice;
+    }
+
+    /** A Refresh run's progress or outcome, while it lasts. */
+    private void report(String run, String outcome, String message) {
+        try {
+            host.setupResult(run, outcome, message);
+        } catch (UnsupportedOperationException | IllegalArgumentException | IllegalStateException | LinkageError unavailable) {
+            host.log("Font refresh: " + message);
+        }
     }
 
     /** What the helper reports, acted on while this plugin session lasts. Called under the plugin's lock. */
@@ -748,6 +979,19 @@ public final class LcarsPlugin implements KioskPlugin {
         weatherFollowed = "";
         forecastAsked = 0;
         saverPublished = null;
+        saverNative = false;
+        fonts.stop();
+        if (fontWork != null) {
+            // A look underway ends with its connection cut; its thread waits on this lock, so it isn't waited for long.
+            fontWork.shutdownNow();
+            try {
+                fontWork.awaitTermination(200, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            fontWork = null;
+        }
+        fontRun = null;
         generation++;
         drawn = null;
         built = null;
@@ -764,7 +1008,7 @@ public final class LcarsPlugin implements KioskPlugin {
         @Override public View create(Context context, KsTheme theme) {
             PluginHost current = host;
             String page = current == null ? null : current.assetPath(PAGE);
-            HudView hud = new HudView(context, page, mode);
+            HudView hud = new HudView(context, page, mode, fonts);
             if ("docked".equals(mode)) {
                 int screen = context.getResources().getDisplayMetrics().widthPixels;
                 int width = Math.min(theme.px(DOCK_WIDTH), screen - theme.px(DOCK_INSET * 2));
@@ -794,6 +1038,21 @@ public final class LcarsPlugin implements KioskPlugin {
         @Override public void onDestroy(View destroyed) {
             if (view == destroyed) view = null;
             ((HudView) destroyed).release();
+        }
+    }
+
+    /** Builds the screensaver's native view, while a font from Home Assistant is used. KS builds one each time it shows. */
+    private final class Saver implements OverlayFactory {
+        @Override public View create(Context context, KsTheme theme) {
+            PluginHost current = host;
+            SaverView saver = new SaverView(context, current == null ? null : current.assetPath(PAGE), fonts, saverJson);
+            saverViews.add(saver);
+            return saver;
+        }
+
+        @Override public void onDestroy(View destroyed) {
+            saverViews.remove(destroyed);
+            ((SaverView) destroyed).release();
         }
     }
 

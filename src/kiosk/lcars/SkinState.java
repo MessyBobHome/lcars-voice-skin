@@ -45,6 +45,8 @@ final class SkinState {
     private String room = "", device = "";
     /** The era entity's state, for Color era: Follow Home Assistant. */
     private String eraState = "";
+    /** The picked Home Assistant font's stamp while it's in storage, or empty: the page loads it again when it changes. */
+    private String userFont = "";
     /** The light sensor's latest reading in lux, or null for none yet, and whether that reads as dark. */
     private Double lux;
     private boolean dark;
@@ -120,6 +122,25 @@ final class SkinState {
         return command;
     }
 
+    /** The Font setting's choice: a built-in font's name, Custom, or ha: and a font's file name in Home Assistant. */
+    synchronized String font() {
+        Object value = settings.get("answerFont");
+        return value instanceof String ? (String) value : "Antonio";
+    }
+
+    /** Whether a font from Home Assistant is picked and in storage, so the page can use it. */
+    synchronized boolean usesUserFont() {
+        return HaFonts.custom(font()) && !userFont.isEmpty();
+    }
+
+    /** The picked font from Home Assistant's stamp, or empty without one. Whether it changed. */
+    synchronized boolean userFont(String stamp) {
+        String value = stamp == null ? "" : stamp;
+        if (value.equals(userFont)) return false;
+        userFont = value;
+        return true;
+    }
+
     /** Draw picture frames early: follows LLM Tool Call Helper's entity. On unless turned off. */
     synchronized boolean framesEarly() {
         return !Boolean.FALSE.equals(settings.get("framesEarly"));
@@ -182,6 +203,7 @@ final class SkinState {
         out.put("room", room);
         out.put("device", device);
         out.put("eraState", eraState);
+        out.put("userFont", usesUserFont() ? userFont : "");
         out.put("sidebar", sidebarTexts());
         out.put("night", night());
         return Json.write(out);
@@ -346,6 +368,7 @@ final class SkinState {
         out.put("foundRoom", room);
         out.put("device", device);
         out.put("eraState", eraState);
+        out.put("userFont", usesUserFont() ? userFont : "");
         out.put("night", night());
         out.putAll(weather);
         out.putAll(sidebarTexts());

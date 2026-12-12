@@ -307,7 +307,8 @@
   var LABEL_KEYS = { listening: 'labelListening', thinking: 'labelProcessing', answering: 'labelResponding', done: 'labelStandby' };
   var MONITOR_KEYS = { listening: 'monitorListening', thinking: 'monitorProcessing', answering: 'monitorResponding', done: 'monitorStandby' };
   var labelSet = {}, labelsNow = null, answerFontNow = '';
-  // The Font setting's choices other than LCARS (the console's own face), and the class that sets each.
+  // The Font setting's built-in choices, and the class that sets each. Anything else, such as Custom before its font
+  // is here, is Antonio, the body's own font.
   var FONT_CLASS = {'Antonio': 'af-antonio', 'Atkinson Hyperlegible': 'af-atkinson', 'Oswald': 'af-oswald', 'League Gothic': 'af-league',
     'Barlow Condensed': 'af-barlow', 'Saira Condensed': 'af-saira', 'Fjalla One': 'af-fjalla', 'Roboto Condensed': 'af-roboto',
     'Big Shoulders Display': 'af-shoulders'};
@@ -1003,13 +1004,7 @@
   }
   window.addEventListener('resize', relayout);
   relayout();
-  // With the narrow display face installed, type is set larger to match Antonio's presence (the LCARS font only).
-  var faceChecked = document.fonts && document.fonts.load ? document.fonts.load('20px "LCARS Display"').then(function (faces) {
-    if (!faces || !faces.length) return;
-    setVar('--kf', '1.2');
-    relayout();
-  }, function () {}) : Promise.resolve();
-  // Shows the console once the display face is checked and the first state is in, after laying it out and loading
+  // Shows the console once the first state is in, after laying it out and loading
   // every font that state uses (an answer font is only fetched once text uses it), then laying it out again with them.
   var stateIn, firstState = new Promise(function (resolve) { stateIn = resolve; }), revealed = false;
   function reveal() {
@@ -1019,7 +1014,7 @@
     // The plugin brings the console on screen now. (Not from a frame callback: the view is out of sight until then.)
     try { if (window.lcarsHost) window.lcarsHost.ready(); } catch (e) { /* Opened in a browser: no plugin. */ }
   }
-  Promise.all([faceChecked, firstState]).then(function () {
+  firstState.then(function () {
     relayout();
     return document.fonts ? document.fonts.ready : null;
   }).then(function () { relayout(); reveal(); }, reveal);
@@ -1029,6 +1024,37 @@
     document.fonts.ready.then(relayout);
     // A face that loads late, such as the bold one the first time a label uses it, is measured again too.
     document.fonts.addEventListener('loadingdone', relayout);
+  }
+
+  // A font from Home Assistant: one file the plugin keeps and serves at fonts/user-font, its stamp changing with
+  // it. It's sized to fill the console about as Antonio does, by width or, for a narrow face, by its capitals' height,
+  // the same way the bundled fonts were.
+  var userFontNow = '';
+  function useUserFont(stamp) {
+    if (stamp === userFontNow) return;
+    userFontNow = stamp;
+    var face = document.getElementById('userFace');
+    if (!face) { face = document.createElement('style'); face.id = 'userFace'; document.head.appendChild(face); }
+    var src = 'url("fonts/user-font?v=' + encodeURIComponent(stamp) + '")';
+    face.textContent = '@font-face { font-family: "LCARS User"; font-weight: 400; src: ' + src + '; }\n' +
+      '@font-face { font-family: "LCARS User"; font-weight: 700; src: ' + src + '; }';
+    if (!document.fonts || !document.fonts.load) return;
+    Promise.all([document.fonts.load('100px "LCARS User"'), document.fonts.load('100px Antonio')]).then(function (found) {
+      if (stamp !== userFontNow || !found[0].length) return;
+      setVar('--ku', String(userFontScale()));
+      relayout();
+    }, function () {});
+  }
+  function userFontScale() {
+    var c = document.createElement('canvas').getContext('2d');
+    var sample = 'LISTENING PROCESSING 04-765466 STANDING BY It is 14 degrees and partly cloudy 20:15';
+    var measure = function (family) {
+      c.font = '100px ' + family;
+      return [c.measureText(sample).width, c.measureText('H').actualBoundingBoxAscent || 0];
+    };
+    var a = measure('Antonio'), u = measure('"LCARS User"');
+    var k = Math.min(u[0] ? a[0] / u[0] : 1, u[1] ? a[1] / u[1] : 1);
+    return isFinite(k) && k > 0 ? Math.round(Math.max(0.7, Math.min(1.3, k)) * 1000) / 1000 : 1;
   }
 
   window.lcars = {
@@ -1051,10 +1077,14 @@
       }
       applySidebar(s.sidebar || {});
       var relook = applyLook(set, s.eraState);
-      // Answer font, and Dim at night.
-      var af = FONT_CLASS[set.answerFont] || '';
+      // Font, and Dim at night. A font from Home Assistant only once the plugin has it, as it says by its stamp:
+      // Antonio until then.
+      var userFont = String(s.userFont || '');
+      var af = userFont ? 'af-user' : FONT_CLASS[set.answerFont] || '';
+      if (userFont) useUserFont(userFont);
       if (af !== answerFontNow) {
         Object.keys(FONT_CLASS).forEach(function (f) { document.documentElement.classList.remove(FONT_CLASS[f]); });
+        document.documentElement.classList.remove('af-user');
         if (af) document.documentElement.classList.add(af);
         answerFontNow = af; relook = true;
       }
@@ -1166,7 +1196,7 @@
     var opts = saverOpts || {};
     if (!saverOpts) params.forEach(function (v, k) { if (k !== 'mode') opts[k] = /^\d+$/.test(v) ? Number(v) : v; });
     window.lcars.update({ phase: 'done', settings: opts, room: opts.foundRoom || '', device: opts.device || '',
-      eraState: opts.eraState || '', night: opts.night === true || opts.night === 'true', background: 1,
+      eraState: opts.eraState || '', night: opts.night === true || opts.night === 'true', background: 1, userFont: opts.userFont || '',
       sidebar: { sb1: opts.sb1, sb2: opts.sb2, sb3: opts.sb3, sb4: opts.sb4, sb5: opts.sb5, sb6: opts.sb6, sb7: opts.sb7 } });
     showWeather(opts, opts);
     if (document.fonts) document.fonts.ready.then(fitWeather);

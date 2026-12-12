@@ -19,12 +19,16 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.Collections;
 import java.util.Locale;
 
 /**
  * The LCARS page from the plugin's assets in a WebView. The page draws everything: the frame,
  * the meters and the words. Java only hands it the turn as it changes. The page loads from the
- * verified package and every other request is refused, so it never reaches the network.
+ * verified package, and the font from Home Assistant in the plugin's storage; every other request is refused, so it never reaches the
+ * network.
  *
  * The view stays built between turns, out of sight, so a turn shows a page that has already loaded its fonts and laid
  * itself out. Java slides or fades it in and out itself (present), once the page is drawn as it should look.
@@ -76,8 +80,35 @@ final class HudView extends FrameLayout {
         }
     }
 
+    /** The page's address for the font from Home Assistant. Its query only changes when the font does. */
+    static final String FONT_PATH = "/fonts/user-font";
+
+    /**
+     * Lets the page's own files load, serves the font from Home Assistant from storage, and refuses everything else. For the skin's view
+     * and the screensaver's.
+     */
+    static WebResourceResponse filter(WebResourceRequest request, HaFonts font) {
+        Uri url = request.getUrl();
+        if ("file".equals(url.getScheme())) {
+            String path = url.getPath();
+            if (path == null || !path.endsWith(FONT_PATH)) return null;
+            File file = font == null ? null : font.file();
+            if (file != null) {
+                try {
+                    return new WebResourceResponse(font.mime(), null, 200, "OK",
+                        Collections.singletonMap("Access-Control-Allow-Origin", "*"), new FileInputStream(file));
+                } catch (IOException gone) {
+                    // Cleared from storage while the page was up: as if there were none.
+                }
+            }
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+        }
+        // Only the packaged page, its files and the font from Home Assistant load.
+        return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
-    HudView(Context context, String page, String mode) {
+    HudView(Context context, String page, String mode, HaFonts font) {
         super(context);
         this.mode = mode;
         setVisibility(INVISIBLE);
@@ -98,9 +129,7 @@ final class HudView extends FrameLayout {
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if ("file".equals(request.getUrl().getScheme())) return null;
-                // Only the packaged page and its files load.
-                return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
+                return filter(request, font);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
