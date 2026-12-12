@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
   "name": "LCARS Voice Skin",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.1",
@@ -319,14 +319,14 @@
     {
       "key": "textWeather",
       "type": "number",
-      "title": "Screensaver weather",
+      "title": "Screensaver right panel",
       "default": 100,
       "min": 50,
       "max": 120,
       "step": 5,
       "unit": "%",
       "group": "Text",
-      "description": "The screensaver's weather panel. Past 100%, the readings and forecast give up room so the temperature can grow."
+      "description": "The screensaver's weather or Readings panel. Past 100%, the smaller lines give up room so the large one can grow."
     },
     {
       "key": "bannerSource",

@@ -84,7 +84,7 @@ All settings are in **Settings > Plugin Manager > LCARS Voice Skin**, and change
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Font | Antonio | The font for the whole console. **Antonio** is closest to the show's, and **Atkinson Hyperlegible** is the easiest to read from across a room. The others are Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Your own fonts are listed under **From Home Assistant**: see [Custom fonts](#custom-fonts). |
-| Text sizes | 100% | A slider for each part: Answer, What you said, Tags and actions, Banner, Status word, Sidebar and buttons, Readout digits, Meter numbers, Docked bar, and the screensaver's clock, date and weather. Each one goes up to the largest size that fits on an Echo Show 8. |
+| Text sizes | 100% | A slider for each part: Answer, What you said, Tags and actions, Banner, Status word, Sidebar and buttons, Readout digits, Meter numbers, Docked bar, and the screensaver's clock, date and right panel. Each one goes up to the largest size that fits on an Echo Show 8. |
 
 Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satellite's own **Text size**.
 
@@ -130,7 +130,7 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 | Weather entity | | The weather to show, such as `weather.home`. |
 | Feels like, Humidity, Wind, Visibility | Humidity on | Extra weather readings. Feels like replaces the temperature. |
 | Forecast | On | The next five days. |
-| Readings | | Up to six entities, such as a temperature sensor, for the Readings panel. The first shows large, the rest in a list below. A label is optional; without one, the entity's name is used. They update at most once a minute. |
+| Readings | | Up to six entities, such as a temperature sensor, for the Readings panel. One reading shows large in the middle. With more, the first shows large and the rest in a list below. A label is optional; without one, the entity's name is used. They update at most once a minute. |
 
 ## Picture frames
 

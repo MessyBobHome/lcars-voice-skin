@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- A single reading in the Readings panel now shows larger, in the middle of the frame. With two or more, the panel keeps the weather-style layout.
+- The Screensaver weather text size is now called Screensaver right panel, since it sizes the Readings panel too.
+
 ## 1.1.0
 
 - New Readings choice for the screensaver's right panel: up to six Home Assistant entities, such as a temperature sensor. The first shows large, the rest in a list below it. Its caption can be renamed in Renamed labels.
