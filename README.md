@@ -163,7 +163,8 @@ There's no official formula, so there are two styles:
 LCARS makes no network requests of its own. Everything it gets from Home Assistant comes through Kiosk Satellite's connection to it, and nothing it reads is sent anywhere.
 
 - **From Kiosk Satellite:** the voice state, what you said and the answer, and the light sensor for **Dim below**.
-- **From Home Assistant:** the kiosk's area (for the room name), the entities named in its settings, the weather forecast and, with [LCARS Fonts](#custom-fonts), the list of your fonts and the one you pick.
+- **From Home Assistant:** the kiosk's area (for the room name, through a template), the entities named in its settings, the weather forecast and, with [LCARS Fonts](#custom-fonts), the list of your fonts and the one you pick.
+- **Actions it calls:** only `weather.get_forecasts`, which reads the forecast for the weather entity, at most every 30 minutes, and only when the screensaver's Right panel is Weather with Forecast on. It never changes anything in Home Assistant.
 - **Stored on the kiosk:** a copy of the font you picked from Home Assistant, and nothing else.
 - **Added to Home Assistant:** the **Alert** select, and a **Room light** sensor on kiosks with a light sensor.
 
@@ -175,7 +176,7 @@ It asks Kiosk Satellite for these capabilities:
 | `screensaver` | To be a screensaver. |
 | `overlay` | To draw the console. |
 | `host.read` | To read the light sensor and Home Assistant entities. |
-| `ha` | To look up the kiosk's area, get the weather forecast and get your fonts from LCARS Fonts. |
+| `ha` | To look up the kiosk's area with a template, get the weather forecast with `weather.get_forecasts`, and get your fonts from LCARS Fonts. |
 | `entities` | To add the Alert select and Room light sensor. |
 
 ## Custom fonts
