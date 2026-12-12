@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
   "name": "LCARS Voice Skin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.1",

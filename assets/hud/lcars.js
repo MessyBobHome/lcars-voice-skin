@@ -9,6 +9,9 @@
   if (location.hash.length > 1) {
     try { saverOpts = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { saverOpts = null; }
   }
+  // New options that change only the fragment don't reload the page, as in the plugin's own screensaver view for a font
+  // from Home Assistant: start again, so they show.
+  if (saverOpts) window.addEventListener('hashchange', function () { location.reload(); });
   var saver = !!(saverOpts && saverOpts.mode === 'screensaver') || params.get('mode') === 'screensaver';
   var mode = !saver && params.get('mode') === 'docked' ? 'docked' : 'full';
   var root = document.documentElement.style;
