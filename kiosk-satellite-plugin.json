@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lcars-voice-skin",
   "name": "LCARS Voice Skin",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.1",
@@ -196,7 +196,7 @@
         "title": "part",
         "subtitle": "size"
       },
-      "description": "Add a row for each part to resize; the rest stay at 100%. Answer, What you said, Tags and actions, and Docked bar go on top of Kiosk Satellite's Text size. Each part stops at the largest size that fits on an Echo Show 8.",
+      "description": "Add a row for each part to resize; the rest stay at 100%. Answer, What you said, Tags and actions, and Docked bar go on top of Kiosk Satellite's Text size. Each part stops at the largest size that fits, so some grow only a little, and portrait has room for more than landscape. Part and Size say how far each goes, landscape first.",
       "fields": [
         {
           "key": "part",
@@ -215,7 +215,8 @@
             "Screensaver clock",
             "Screensaver date",
             "Screensaver right panel"
-          ]
+          ],
+          "description": "Answer: the reply, 200% (portrait 150%). What you said: your words up top, 125%. Tags and actions: actions 200%; tags only shrink (portrait 200%). Banner: top right title, barely grows (portrait 120%). Status word: bottom right, 150%. Sidebar and buttons: left labels and top buttons, 150%. Readout digits: 120%. Meter numbers: the 000 to 070 scales, 125%. Docked bar: 200%."
         },
         {
           "key": "size",
@@ -225,7 +226,8 @@
           "min": 50,
           "max": 200,
           "step": 5,
-          "unit": "%"
+          "unit": "%",
+          "description": "Screensaver clock: as large as fits already (portrait 150%). Screensaver date: the date as large as fits already, the line under it 125% (portrait both 125%). Screensaver right panel: the weather or Readings, 120%. Past a part's limit, a larger size changes nothing."
         }
       ]
     },

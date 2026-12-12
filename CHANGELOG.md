@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Text sizes now says what each part sizes and how far it grows, in landscape and portrait. Each part stops at the largest size that fits, so some grow only a little. In landscape the screensaver's clock is already as large as fits; in portrait it grows to 150%.
+
 ## 1.2.0
 
 - The screensaver now changes in place with every font, not only one from Home Assistant: settings, alerts and readings update without it reloading.

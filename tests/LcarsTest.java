@@ -317,6 +317,16 @@ public final class LcarsTest {
         for (Object setting : (List<?>) manifest.get("settings"))
             if ("textSizes".equals(((Map<?, ?>) setting).get("key"))) parts = ((Map<?, ?>) ((List<?>) ((Map<?, ?>) setting).get("fields")).get(0)).get("options");
         assert new ArrayList<>(SkinState.TEXT_KEYS.keySet()).equals(parts) : parts;
+        // Kiosk Satellite's own limits on every setting and list field (PluginManifest.kt), which the official check
+        // doesn't test: a longer one stops the plugin installing.
+        List<Object> fields = new ArrayList<>((List<?>) manifest.get("settings"));
+        while (!fields.isEmpty()) {
+            Map<?, ?> field = (Map<?, ?>) fields.remove(0);
+            Object description = field.get("description"), title = field.get("title");
+            assert description == null || ((String) description).length() <= 400 : field.get("key") + " description is over 400 characters";
+            assert title == null || ((String) title).length() <= 80 : field.get("key") + " title is over 80 characters";
+            if (field.get("fields") instanceof List) fields.addAll((List<?>) field.get("fields"));
+        }
 
         // Weather for the screensaver: the entity's state and attributes, then the forecast, as flat options.
         Host wxHost = new Host();

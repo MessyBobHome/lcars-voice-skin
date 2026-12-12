@@ -84,9 +84,24 @@ All settings are in **Settings > Plugin Manager > LCARS Voice Skin**, and change
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Font | Antonio | The font for the whole console. **Antonio** is closest to the show's, and **Atkinson Hyperlegible** is the easiest to read from across a room. The others are Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Your own fonts are listed under **From Home Assistant**: see [Custom fonts](#custom-fonts). |
-| Text sizes | 100% | Add a row for each part to resize: Answer, What you said, Tags and actions, Banner, Status word, Sidebar and buttons, Readout digits, Meter numbers, Docked bar, and the screensaver's clock, date and right panel. Each one goes up to the largest size that fits on an Echo Show 8. |
+| Text sizes | 100% | Add a row for each part to resize. Each part stops at the largest size that fits, so some grow only a little, and portrait has room for more than landscape: see below. |
 
 Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satellite's own **Text size**.
+
+| Part | What it sizes | Largest, landscape | Largest, portrait |
+| --- | --- | --- | --- |
+| Answer | The reply | 200% | 150% |
+| What you said | Your words on the top line, and the prompt before you speak | 125% | 125% |
+| Tags and actions | The COMPUTER and INPUT tags, and the list of actions taken | Tags only get smaller; actions 200% | 200% |
+| Banner | The title at the top right | Barely grows | 120% |
+| Status word | The big word at the bottom right | 150% | 150% |
+| Sidebar and buttons | The labels down the left and the four buttons at the top | 150% | 150% |
+| Readout digits | The block of numbers at the top | 120% | 120% |
+| Meter numbers | The 000 to 070 scales and the caption above them | 125% | 125% |
+| Docked bar | Everything on the docked bar | 200% | 200% |
+| Screensaver clock | The screensaver's time | Already as large as fits | 150% |
+| Screensaver date | The date, and the stardate and room under it | The date is already as large as fits; the line under it 125% | 125% |
+| Screensaver right panel | The weather or Readings panel | 120% | 120% |
 
 ### Display
 
