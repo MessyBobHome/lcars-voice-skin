@@ -8,13 +8,14 @@ A voice skin and screensaver for [Kiosk Satellite](https://kiosksatellite.com) t
 
 ## Features
 
-- **Voice skin:** when you talk to your assistant, the screen becomes an LCARS console. It shows what you said and the answer, meters that follow the voice, and status buttons that light up as it listens, processes and responds. Long answers scroll along as they're spoken. It works full screen, or as a slim bar docked at the bottom.
+- **Voice skin:** when you talk to your assistant, the screen becomes an LCARS console showing what you said and the answer, with meters that follow the voice and status buttons that light up as it listens, thinks and answers. Long answers scroll as they're spoken. Use it full screen, or as a slim bar docked at the bottom.
 - **Screensaver:** the same console with a clock, the date and the stardate, plus a sensor sweep or the weather from Home Assistant.
 - **Alerts:** yellow, red and blue alerts, which Home Assistant automations can turn on.
 - **Colors:** palettes from six Star Trek eras, your own colors, or an era chosen by Home Assistant.
-- **Picture frames:** Kiosk Satellite's weather, image and video panels get an LCARS frame, and the text moves out of their way.
+- **Picture frames:** Kiosk Satellite's weather, stock, image and video panels get an LCARS frame, and the text moves out of their way.
+- **Fonts:** nine free fonts built in, or your own fonts from Home Assistant.
 
-Built for the Echo Show 8 (1280×800), but it works on other Kiosk Satellite devices too. Portrait screens are supported but not optimized: everything works and fits, but the layout was designed for landscape.
+Made for the Echo Show 8 (1280×800) and works on other Kiosk Satellite devices too. Portrait screens work, but the layout is designed for landscape.
 
 | Docked | Portrait |
 | --- | --- |
@@ -52,7 +53,7 @@ You can use the voice skin, the screensaver, or both.
 
 ### Optional: LLM Tool Call Helper
 
-LCARS works fine without this. [LLM Tool Call Helper](https://github.com/MessyBobHome/llm-tool-call-helper) is a small Home Assistant integration that tells LCARS early when a picture or weather panel is coming. With it, LCARS can draw the frame before the panel shows up, and give a long answer the full width of the screen when no panel is coming. See [Picture frames](#picture-frames).
+[LLM Tool Call Helper](https://github.com/MessyBobHome/llm-tool-call-helper) is a small Home Assistant integration that tells LCARS early whether a picture or weather panel is coming. LCARS then draws the frame sooner, and gives a long answer the full width of the screen when no panel is coming. See [Picture frames](#picture-frames).
 
 [![Open LLM Tool Call Helper in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MessyBobHome&repository=llm-tool-call-helper&category=integration)
 
@@ -82,7 +83,7 @@ All settings are in **Settings > Plugin Manager > LCARS Voice Skin**, and change
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Font | Antonio | The font for the whole console, on the voice skin and the screensaver. **Antonio** is close to the show's, and **Atkinson Hyperlegible** is the easiest to read from across a room. There are seven other free condensed fonts: Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Your own fonts from Home Assistant are listed by name under **From Home Assistant**, with a **Custom font** row and a **Look again** button below the picker while one is picked: see [Custom fonts](#custom-fonts). |
+| Font | Antonio | The font for the whole console. **Antonio** is closest to the show's, and **Atkinson Hyperlegible** is the easiest to read from across a room. The others are Oswald, League Gothic, Barlow Condensed, Saira Condensed, Fjalla One, Roboto Condensed and Big Shoulders Display. Your own fonts are listed under **From Home Assistant**: see [Custom fonts](#custom-fonts). |
 | Text sizes | 100% | A slider for each part: Answer, What you said, Tags and actions, Banner, Status word, Sidebar and buttons, Readout digits, Meter numbers, Docked bar, and the screensaver's clock, date and weather. Each one goes up to the largest size that fits on an Echo Show 8. |
 
 Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satellite's own **Text size**.
@@ -114,7 +115,7 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Assistant animation speed | 100% | Speed of the voice skin's readout, top sidebar block and blinking button. 0 stops them. The meters still move. |
-| Screensaver animation speed | 100% | The same for the screensaver, and its sensor sweep. 0 holds them still, which also saves power. |
+| Screensaver animation speed | 100% | The same for the screensaver and its sensor sweep. 0 holds them still, which also saves power. |
 | Answer scroll speed | 100% | Raise it if the voice gets ahead of the text, lower it if the text gets ahead of the voice. |
 | Entrance | Slide up | Slide up or Fade, for the full screen skin. |
 | Frame rate | Auto | Auto starts at full speed and steps down to 30, then 20 fps on a device that can't keep up. Or pick Full, 30 fps or 20 fps. |
@@ -132,13 +133,13 @@ Answer, What you said, Tags and actions and Docked bar also follow Kiosk Satelli
 
 ## Picture frames
 
-Kiosk Satellite shows weather, stock, image and video panels on the right side of the screen, or across the top half in portrait. LCARS draws an LCARS frame around them and keeps the text out of their way, on any screen size. In portrait, the console moves to the bottom half while a panel is up, without the status buttons and the audio monitor.
+Kiosk Satellite shows weather, stock, image and video panels on the right of the screen, or across the top half in portrait. LCARS frames them and keeps the text out of their way. In portrait, the console moves to the bottom half while a panel is up.
 
 | Landscape | Portrait |
 | --- | --- |
 | ![Kiosk Satellite's weather card in an LCARS frame, beside the answer](docs/picture-frame.webp) | ![In portrait, the weather card in a frame across the top half, with the answer below](docs/picture-frame-portrait.webp) |
 
-On its own, LCARS draws the frame when the panel arrives. With the [optional LLM Tool Call Helper](#optional-llm-tool-call-helper) installed, **Draw picture frames early** (on by default) draws it sooner, while the answer is still coming in. The helper also tells LCARS when no panel is coming, so a long answer gets the whole width of the screen in place of the audio monitor. Without the helper, the setting does nothing, and LCARS keeps the answer beside the monitor in case a panel arrives.
+LCARS draws the frame when the panel arrives. With the [LLM Tool Call Helper](#optional-llm-tool-call-helper) and **Draw picture frames early** on, it draws the frame while the answer is still coming in. The helper also tells LCARS when no panel is coming, so a long answer can use the whole width of the screen in place of the audio monitor.
 
 ![A joke taking the whole width of the screen, with no audio monitor](docs/long-answer.webp)
 
@@ -148,18 +149,23 @@ On its own, LCARS draws the frame when the panel arrives. With the [optional LLM
 
 An alert makes the frame pulse and puts the alert's name in the banner, on both the voice skin and the screensaver.
 
-You can set it in the plugin settings, or from Home Assistant: with **ESPHome** turned on in Kiosk Satellite, the plugin's **Alert** select shows up on the kiosk's device page. For example, an automation could switch it to `Red alert` when a smoke detector goes off, and back to `Off` when it clears.
+Set it in the plugin's settings, or from Home Assistant: with **ESPHome** turned on in Kiosk Satellite, the plugin's **Alert** select shows up on the kiosk's device page. For example, an automation could switch it to `Red alert` when a smoke detector goes off, and back to `Off` when it clears.
 
 ## Stardates
 
 There's no official formula, so there are two styles:
 
-- **TNG (21st century):** five digits like The Next Generation's, moved back to this century. Each year starts a new thousand, so 1 January 2026 is `16000.0` and the start of 9 November 2026 is `16854.7`.
+- **TNG (21st century):** five digits like The Next Generation's, moved to this century. Each year starts a new thousand, so 1 January 2026 is `16000.0` and the start of 9 November 2026 is `16854.7`.
 - **Continuous:** 1,000 a year counting from 1946, so all of 2026 is in the 80000s.
 
 ## Privacy
 
-LCARS makes no network requests of its own. Everything it gets from Home Assistant comes through Kiosk Satellite's connection to it. From Kiosk Satellite it reads the voice state, what you said and the answer, and the light sensor for **Dim below**. From Home Assistant it reads the kiosk's area (for the room name), the entities named in its settings (including the helper's sensor while **Draw picture frames early** is on), the forecast for the weather entity and, with [LCARS Fonts](#custom-fonts) installed, the list of your fonts and the one you pick. It keeps that one font in its storage on the kiosk, and nothing else. Nothing it reads is sent anywhere. It adds two entities to the kiosk: the **Alert** select, and a **Room light** sensor on kiosks with a light sensor.
+LCARS makes no network requests of its own. Everything it gets from Home Assistant comes through Kiosk Satellite's connection to it, and nothing it reads is sent anywhere.
+
+- **From Kiosk Satellite:** the voice state, what you said and the answer, and the light sensor for **Dim below**.
+- **From Home Assistant:** the kiosk's area (for the room name), the entities named in its settings, the weather forecast and, with [LCARS Fonts](#custom-fonts), the list of your fonts and the one you pick.
+- **Stored on the kiosk:** a copy of the font you picked from Home Assistant, and nothing else.
+- **Added to Home Assistant:** the **Alert** select, and a **Room light** sensor on kiosks with a light sensor.
 
 It asks Kiosk Satellite for these capabilities:
 
@@ -169,14 +175,12 @@ It asks Kiosk Satellite for these capabilities:
 | `screensaver` | To be a screensaver. |
 | `overlay` | To draw the console. |
 | `host.read` | To read the light sensor and Home Assistant entities. |
-| `ha` | To look up the kiosk's area for the room name, to get the weather forecast, and to get your fonts from LCARS Fonts. |
+| `ha` | To look up the kiosk's area, get the weather forecast and get your fonts from LCARS Fonts. |
 | `entities` | To add the Alert select and Room light sensor. |
 
 ## Custom fonts
 
-LCARS comes with [Antonio](https://github.com/googlefonts/antonioFont), a free font close to the one in the show. The real one is **Helvetica Ultra Compressed**, a paid font that can't be included here. You can use your own copy, or any other fonts you like, by putting them in Home Assistant. There's nothing to build, and every kiosk picks them up.
-
-This takes a second small integration, [LCARS Fonts](https://github.com/MessyBobHome/lcars-fonts). It shares the fonts in one folder with signed-in Home Assistant users, and LCARS gets them through Kiosk Satellite's own connection to Home Assistant. The folder isn't served on the web, so the fonts stay private, even with Nabu Casa or another way in from the internet.
+The font in the show is **Helvetica Ultra Compressed**, a paid font that can't be included here. You can use your own copy, or any font you like, by putting it in Home Assistant with the [LCARS Fonts](https://github.com/MessyBobHome/lcars-fonts) integration. Every kiosk can then pick it. Only signed-in Home Assistant users can get the fonts, and LCARS gets them through Kiosk Satellite's own connection.
 
 > **⚠️ Only use a font you have the rights to.** Buy it from a licensed seller, make sure its license allows using it this way, and never share the file.
 
@@ -186,27 +190,19 @@ This takes a second small integration, [LCARS Fonts](https://github.com/MessyBob
 
    [![Open LCARS Fonts in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MessyBobHome&repository=lcars-fonts&category=integration)
 
-2. **Add it** in Home Assistant under **Settings > Devices & services > Add integration > LCARS Fonts**. There's nothing to fill in. It makes a folder called `lcars_fonts` in Home Assistant's config folder, next to `configuration.yaml`.
-3. **Copy your fonts into `lcars_fonts`.** On Home Assistant OS, the [Samba share](https://github.com/home-assistant/addons/tree/master/samba) add-on shows the config folder on your network as `config`, and the File editor and Studio Code Server add-ons open it in the browser. On a Container install, it's the folder you mapped to `/config`. Fonts can be `.otf`, `.ttf`, `.woff2` or `.woff`, up to 2 MB each, with any names. A font shows in LCARS by its file name, so `Helvetica Ultra Compressed.otf` shows as **Helvetica Ultra Compressed**.
-4. **Pick one in LCARS.** In Kiosk Satellite, open **Settings > Plugin Manager > LCARS Voice Skin**. Under **Text**, open the **Font** picker: your fonts are listed by name under **From Home Assistant**. If they aren't there yet, press **Refresh** in the picker. Pick one, and the console switches to it in a moment.
+2. **Add it** under **Settings > Devices & services > Add integration > LCARS Fonts**. There's nothing to fill in. It makes a folder called `lcars_fonts` next to `configuration.yaml`.
+3. **Copy your fonts into `lcars_fonts`.** On Home Assistant OS, the [Samba share](https://github.com/home-assistant/addons/tree/master/samba) add-on shows the config folder on your network as `config`, and the File editor and Studio Code Server add-ons open it in the browser. On a Container install, it's the folder you mapped to `/config`. Fonts can be `.otf`, `.ttf`, `.woff2` or `.woff`, up to 2 MB each. Each one shows by its file name, so `Helvetica Ultra Compressed.otf` shows as **Helvetica Ultra Compressed**.
+4. **Pick one in LCARS.** In the plugin's settings, under **Text**, open the **Font** picker. Your fonts are listed under **From Home Assistant**. If they aren't there yet, press **Refresh** in the picker.
 
-When a font from Home Assistant is picked, a **Custom font** row with a **Look again** button shows below the Font picker.
+### How it works
 
-### Change or remove it
-
-- **To add or replace a font,** copy it into `lcars_fonts`. LCARS looks again when you open its settings, when you press **Refresh** or **Look again**, and when it starts while one of your fonts is picked. A changed font is downloaded again; an unchanged one isn't.
-- **To switch fonts,** pick another one. LCARS keeps a copy of the last font it downloaded, so switching back to that one is instant.
-- **To remove a font,** delete it from `lcars_fonts`. If it's the one in use, LCARS goes back to Antonio at its next look and deletes its copy.
-
-LCARS downloads only the font you pick, once, and keeps the copy on the kiosk, so the font keeps working while Home Assistant is away. Each kiosk keeps its own copy, which shows under **Storage** on the plugin's page. **Clear** there deletes it, and LCARS downloads it again at its next look. A font comes over in pieces of 22 KB, so a typical font takes under a second and a 1 MB font about five seconds.
-
-**Custom** is in the Font picker while there are no fonts in Home Assistant, and says what to do. If you pick it, LCARS uses the first font in `lcars_fonts`, by name, once there is one.
-
-### What to expect
-
-- **Sizing is automatic.** LCARS measures the font against Antonio and sizes it to fill the console about as much: a narrow font like Helvetica Ultra Compressed is set larger, a wide one smaller.
-- **One file does everything:** the answer, the labels and the buttons, on the voice skin, the docked bar and the screensaver.
-- **Until the font is here,** the console uses Antonio, and the plugin's page says why.
+- **One download.** LCARS downloads only the font you pick and keeps it on the kiosk, so it keeps working while Home Assistant is away. A 1 MB font takes about five seconds. The copy shows under **Storage** on the plugin's page, and **Clear** there deletes it.
+- **Checking for changes.** LCARS looks for new or changed fonts when you open its settings, press **Refresh** in the picker or **Look again** below it, and when it starts with one of your fonts picked. A changed font is downloaded again.
+- **Sizing is automatic.** LCARS measures the font against Antonio and sizes it to fill the console about as much, so a narrow font is set larger and a wide one smaller.
+- **One font everywhere:** the answer, the labels and the buttons, on the voice skin, the docked bar and the screensaver.
+- **Until the font arrives,** the console uses Antonio, and the plugin's page says why.
+- **To remove a font,** delete it from `lcars_fonts`. If it's the one in use, LCARS goes back to Antonio.
+- **Custom** shows in the picker while there are no fonts in Home Assistant yet, and says what to do. If you pick it, LCARS uses the first font in `lcars_fonts`, by name, once there is one.
 
 ### If it doesn't work
 
@@ -216,12 +212,12 @@ LCARS downloads only the font you pick, once, and keeps the copy on the kiosk, s
 | --- | --- |
 | LCARS Fonts isn't installed in Home Assistant | Install it from HACS and restart Home Assistant (step 1). |
 | LCARS Fonts is installed but not added | Add it under **Settings > Devices & services** (step 2). |
-| No fonts in Home Assistant's lcars_fonts folder yet | Check the fonts are in `config/lcars_fonts` and end in `.otf`, `.ttf`, `.woff2` or `.woff`. If the message lists files as **Left out**, those aren't fonts LCARS can use, or are over 2 MB: try a fresh copy, or a `.woff2` version, which is much smaller. |
+| No fonts in Home Assistant's lcars_fonts folder yet | Check the fonts are in `config/lcars_fonts` and end in `.otf`, `.ttf`, `.woff2` or `.woff`. Files listed as **Left out** aren't fonts LCARS can use, or are over 2 MB: try a fresh copy, or a `.woff2` version, which is much smaller. |
 | The picked font is gone from lcars_fonts | It was deleted or renamed. Pick it again under its new name, or pick another. |
 | … isn't a font LCARS can use | The file is damaged or isn't really a font. Try a fresh copy. |
-| Couldn't reach Home Assistant | Check that Kiosk Satellite is connected to Home Assistant. LCARS keeps using the font it has meanwhile. |
+| Couldn't reach Home Assistant | Check that Kiosk Satellite is connected to Home Assistant. LCARS keeps using the font it has. |
 
-LCARS Fonts lets any signed-in Home Assistant user read the fonts, including one who isn't an administrator, so it works whichever user Kiosk Satellite signs in as.
+Any signed-in Home Assistant user can read the fonts, not just administrators, so it works whichever user Kiosk Satellite signs in as.
 
 ## Building
 
